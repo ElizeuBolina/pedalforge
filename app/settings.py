@@ -1,10 +1,23 @@
-r"""App settings in %APPDATA%\pedalforge\app.json. The first time, the loader's paths
+r"""App settings in app.json, in %APPDATA%\pedalforge on Windows (see _config_dir). The first time, the loader's paths
 (loader.json: updater, IR folder, output folder) are taken as a start."""
 import json
 import os
+import sys
 from pathlib import Path
 
-DIR = Path(os.environ.get("APPDATA", Path.home())) / "pedalforge"
+
+
+def _config_dir():
+    """%APPDATA%\\pedalforge on Windows, ~/Library/Application Support/pedalforge on macOS,
+    $XDG_CONFIG_HOME (or ~/.config)/pedalforge elsewhere."""
+    if sys.platform == "win32":
+        return Path(os.environ.get("APPDATA", Path.home())) / "pedalforge"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "pedalforge"
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "pedalforge"
+
+
+DIR = _config_dir()
 FILE = DIR / "app.json"
 DEFAULTS = {
     "pedal": None, "remember": False, "updater": {}, "ir_folder": "", "output": "", "project": "",
