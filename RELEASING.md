@@ -35,6 +35,10 @@ If the workflow fails (Actions tab), fix it, then delete the tag (`git tag -d v1
 
 Without GitHub Actions, you can create the release by hand on the website and attach the two files from `dist\`.
 
+### macOS
+
+The same workflow has a second job, **macos**, that runs after the Windows one on GitHub's Apple silicon machine and adds `PedalForge-<version>-macos-arm64.zip` (and its `.sha256`) to the same draft. To build it on a Mac: `python -m PyInstaller --noconfirm --clean pedalforge.spec` makes `dist/PedalForge.app`, and `python release/package.py` zips it with `ditto` (keeps the bundle's symlinks and its ad-hoc signature). The app is not signed with an Apple Developer ID nor notarized: the first time, macOS blocks it, and the user allows it in System Settings › Privacy & Security › Open Anyway. The app never updates itself on macOS: it only opens the release page.
+
 ---
 
 ## Português
@@ -67,3 +71,7 @@ Só releases publicadas contam como versão nova: a partir daí, os loaders já 
 Se o workflow falhar (aba Actions), corrija, apague a tag (`git tag -d v1.1.0` e `git push origin :refs/tags/v1.1.0`) e envie de novo.
 
 Sem o GitHub Actions, dá para criar a release à mão pelo site e anexar os dois arquivos de `dist\`.
+
+### macOS
+
+O mesmo workflow tem um segundo job, **macos**, que roda depois do Windows na máquina Apple silicon do GitHub e acrescenta o `PedalForge-<versão>-macos-arm64.zip` (e o `.sha256`) ao mesmo rascunho. Para gerar num Mac: `python -m PyInstaller --noconfirm --clean pedalforge.spec` cria o `dist/PedalForge.app`, e `python release/package.py` zipa com o `ditto` (mantém os links simbólicos do pacote e a assinatura ad hoc). O app não é assinado com Developer ID da Apple nem notarizado: na primeira vez o macOS bloqueia, e o usuário libera em Ajustes do Sistema › Privacidade e Segurança › Abrir Mesmo Assim. No macOS o app nunca se atualiza sozinho: só abre a página da release.

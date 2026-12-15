@@ -429,10 +429,11 @@ def _fit_cab(cf, response, fw, path, channel, progress, pool):
 # ---------------------------------------------------------------- project
 def app_dirs():
     """Folders the output must stay out of: the project, and in the release .exe also the
-    program's folder (a new version replaces it)."""
+    program's folder (a new version replaces it; on macOS the whole PedalForge.app)."""
     dirs = [ROOT]
     if getattr(sys, "frozen", False):
-        dirs.append(Path(sys.executable).resolve().parent)
+        exe = Path(sys.executable).resolve()
+        dirs.append(exe.parents[2] if sys.platform == "darwin" else exe.parent)
     return dirs
 
 
