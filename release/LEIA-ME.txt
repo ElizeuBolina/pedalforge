@@ -1,6 +1,8 @@
 PedalForge - editor de patches e IRs para Zoom G3 e G5
 ======================================================
 
+Requer Windows 10 ou 11 (64 bits). No Windows 7, 8 ou 8.1 ele não abre.
+
 >>> ANTES DE ABRIR: EXTRAIA O .ZIP INTEIRO <<<
 
 Não abra o "PedalForge.exe" de dentro do .zip: o Windows extrai só o .exe e ele
@@ -45,6 +47,8 @@ Modificar o firmware pode inutilizar o pedal. Use por sua conta e risco.
 
 PedalForge - patch and IR editor for the Zoom G3 and G5
 =======================================================
+
+Needs Windows 10 or 11 (64-bit). It does not run on Windows 7, 8 or 8.1.
 
 >>> BEFORE OPENING: EXTRACT THE WHOLE .ZIP <<<
 

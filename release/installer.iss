@@ -32,6 +32,9 @@ DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 UsePreviousAppDir=yes
 PrivilegesRequired=lowest
+; PySide6 (Qt 6) runs only on Windows 10 and 11: refuse older systems instead of installing an app that
+; cannot open (app/oscheck.py says the same to the portable .zip and the source code)
+MinVersion=10.0
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 LicenseFile=..\LICENSE
