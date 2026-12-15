@@ -2722,6 +2722,13 @@ class FirmwarePage(QWidget):
         return True
 
     def _flash(self):
+        if sys.platform != "win32":                  # the USB transfer over CoreMIDI/ALSA was never tested
+            QMessageBox.information(self, "PedalForge", t(
+                "Gravar o firmware ainda não foi testado fora do Windows. Gere a imagem aqui e grave a partir de um "
+                "PC com Windows; o editor de patches funciona normalmente.",
+                "Flashing firmware has not been tested outside Windows yet. Build the image here and flash it from "
+                "a Windows PC; the patch editor works as usual."))
+            return
         original = self.flash_original
         if original:
             image = self._original_bin()

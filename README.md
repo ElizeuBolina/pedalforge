@@ -21,7 +21,7 @@ By **Eroaldo Jr** · YouTube: [PedalForge Lab](https://www.youtube.com/@PedalFor
 
 ### Installation
 
-You need a Windows PC, a USB cable for the pedal, and some cabinet IRs in `.wav` format.
+You need a Windows PC (or a Mac, see [macOS](#macos)), a USB cable for the pedal, and some cabinet IRs in `.wav` format.
 
 1. **The program**, in one of two ways:
    - **Installer (recommended):** download `PedalForge-<version>-setup.exe` from [Releases](https://github.com/jrgomessep/pedalforge/releases/latest) and run it. It installs for your Windows user only (no administrator), in `%LOCALAPPDATA%\Programs\PedalForge`, with Start menu and (optional) desktop shortcuts, and appears in Windows' installed apps for uninstalling (your settings and backups are kept). The app's own **Atualizar** keeps working there. The first time, Windows may show "Windows protected your PC" (the installer is not digitally signed): click **More info → Run anyway**.
@@ -33,6 +33,21 @@ You need a Windows PC, a USB cable for the pedal, and some cabinet IRs in `.wav`
 3. **Back up the flash** before your first flash ([G3](g3/docs/hardware/backup-flash.md), [G5](g5/docs/hardware/backup-flash.md)).
 
 **New versions:** when PedalForge opens, it asks GitHub whether there is a newer release (nothing about you is sent; turn it off in **Configurações**). If there is, **Configurações → Geral** shows **Atualizar para X**: it downloads the new version, checks its SHA-256, closes PedalForge and opens it again already updated (the old version is kept until the new one opens, and is put back if anything fails). It needs the program in a folder you can write to; otherwise (e.g. `C:\Program Files`) the button is **Baixar...**: extract the new `.zip` over the old folder. 1.x loaders update to 2.x by themselves too. Your settings are kept in `%APPDATA%\pedalforge`, patch backups in `Documents\PedalForge\Backups` (or the folder you choose).
+
+### macOS
+
+The patch editor (live, over USB; tested with a G5) and building CabIR and NAM images also work on a Mac. **Flashing firmware is not available on macOS yet:** build the image on the Mac and flash it from a Windows PC.
+
+- **The app (Apple silicon):** download `PedalForge-<version>-macos-arm64.zip` from Releases, extract it and drag `PedalForge.app` to Applications. It is not signed by Apple, so the first time macOS refuses to open it: go to **System Settings → Privacy & Security** and click **Open Anyway**. On macOS the app does not update itself; **Configurações** links to the new release.
+- **From the source code:** install **Python 3.12 or newer** (from [python.org](https://www.python.org/downloads/macos/) or Homebrew), download or clone this project, and in its folder run:
+
+  ```
+  python3 -m venv .venv
+  .venv/bin/pip install -r requirements.txt
+  .venv/bin/python -m app
+  ```
+
+Settings are kept in `~/Library/Application Support/pedalforge`.
 
 ### Usage
 
@@ -98,7 +113,7 @@ Ferramentas **não oficiais** para estudar e modificar o firmware de pedaleiras 
 
 ### Instalação
 
-Você precisa de um PC com Windows, um cabo USB para a pedaleira e alguns IRs de gabinete em `.wav`.
+Você precisa de um PC com Windows (ou um Mac, veja [macOS](#macos-1)), um cabo USB para a pedaleira e alguns IRs de gabinete em `.wav`.
 
 1. **O programa**, de um destes dois jeitos:
    - **Instalador (recomendado):** baixe o `PedalForge-<versão>-setup.exe` em [Releases](https://github.com/jrgomessep/pedalforge/releases/latest) e execute. Ele instala só para o seu usuário do Windows (sem administrador), em `%LOCALAPPDATA%\Programs\PedalForge`, com atalho no menu Iniciar e (se quiser) na área de trabalho, e aparece em Aplicativos instalados para desinstalar (as suas configurações e backups ficam). O **Atualizar** do próprio app continua funcionando. Na primeira vez o Windows pode mostrar "O Windows protegeu o computador" (o instalador não tem assinatura digital): clique em **Mais informações → Executar assim mesmo**.
@@ -110,6 +125,21 @@ Você precisa de um PC com Windows, um cabo USB para a pedaleira e alguns IRs de
 3. **Faça o backup da flash** antes da primeira gravação ([G3](g3/docs/hardware/backup-flash.pt-BR.md), [G5](g5/docs/hardware/backup-flash.pt-BR.md)).
 
 **Versões novas:** ao abrir, o PedalForge pergunta ao GitHub se existe uma release mais nova (nada sobre você é enviado; dá para desligar em **Configurações**). Se existir, **Configurações → Geral** mostra **Atualizar para X**: ele baixa a versão nova, confere o SHA-256, fecha e abre de novo já atualizado (a versão antiga fica guardada até a nova abrir e volta se algo falhar). Isso precisa do programa numa pasta em que você pode gravar; se não (por exemplo `C:\Program Files`), o botão vira **Baixar...**: extraia o `.zip` novo por cima da pasta antiga. Os loaders 1.x também se atualizam sozinhos para a 2.x. As suas configurações ficam em `%APPDATA%\pedalforge` e os backups de patches em `Documentos\PedalForge\Backups` (ou na pasta que você escolher).
+
+### macOS
+
+O editor de patches (ao vivo, pela USB; testado com uma G5) e a montagem das imagens com CabIR e NAM também funcionam no Mac. **Gravar o firmware ainda não está disponível no macOS:** gere a imagem no Mac e grave a partir de um PC com Windows.
+
+- **O app (Apple silicon):** baixe o `PedalForge-<versão>-macos-arm64.zip` em Releases, extraia e arraste o `PedalForge.app` para Aplicativos. Ele não é assinado pela Apple, então na primeira vez o macOS se recusa a abrir: vá em **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**. No macOS o app não se atualiza sozinho; **Configurações** mostra o link da nova release.
+- **Pelo código-fonte:** instale o **Python 3.12 ou mais novo** (pelo [python.org](https://www.python.org/downloads/macos/) ou pelo Homebrew), baixe ou clone este projeto e, na pasta dele, rode:
+
+  ```
+  python3 -m venv .venv
+  .venv/bin/pip install -r requirements.txt
+  .venv/bin/python -m app
+  ```
+
+As configurações ficam em `~/Library/Application Support/pedalforge`.
 
 ### Uso
 
