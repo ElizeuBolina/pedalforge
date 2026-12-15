@@ -3,6 +3,9 @@ import multiprocessing
 import sys
 from pathlib import Path
 
+from . import oscheck
+oscheck.require_windows10()               # before PySide6: on Windows < 10 its DLLs fail to load
+
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 

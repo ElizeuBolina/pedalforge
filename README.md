@@ -21,7 +21,7 @@ By **Eroaldo Jr** · YouTube: [PedalForge Lab](https://www.youtube.com/@PedalFor
 
 ### Installation
 
-You need a Windows PC, a USB cable for the pedal, and some cabinet IRs in `.wav` format.
+You need a PC with **Windows 10 or 11** (64-bit; PedalForge does not run on Windows 7, 8 or 8.1, because its interface library, Qt 6, does not support them), a USB cable for the pedal, and some cabinet IRs in `.wav` format.
 
 1. **The program**, in one of two ways:
    - **Installer (recommended):** download `PedalForge-<version>-setup.exe` from [Releases](https://github.com/jrgomessep/pedalforge/releases/latest) and run it. It installs for your Windows user only (no administrator), in `%LOCALAPPDATA%\Programs\PedalForge`, with Start menu and (optional) desktop shortcuts, and appears in Windows' installed apps for uninstalling (your settings and backups are kept). The app's own **Atualizar** keeps working there. The first time, Windows may show "Windows protected your PC" (the installer is not digitally signed): click **More info → Run anyway**.
@@ -98,7 +98,7 @@ Ferramentas **não oficiais** para estudar e modificar o firmware de pedaleiras 
 
 ### Instalação
 
-Você precisa de um PC com Windows, um cabo USB para a pedaleira e alguns IRs de gabinete em `.wav`.
+Você precisa de um PC com **Windows 10 ou 11** (64 bits; o PedalForge não roda no Windows 7, 8 ou 8.1, porque a biblioteca de interface dele, o Qt 6, não funciona nesses sistemas), um cabo USB para a pedaleira e alguns IRs de gabinete em `.wav`.
 
 1. **O programa**, de um destes dois jeitos:
    - **Instalador (recomendado):** baixe o `PedalForge-<versão>-setup.exe` em [Releases](https://github.com/jrgomessep/pedalforge/releases/latest) e execute. Ele instala só para o seu usuário do Windows (sem administrador), em `%LOCALAPPDATA%\Programs\PedalForge`, com atalho no menu Iniciar e (se quiser) na área de trabalho, e aparece em Aplicativos instalados para desinstalar (as suas configurações e backups ficam). O **Atualizar** do próprio app continua funcionando. Na primeira vez o Windows pode mostrar "O Windows protegeu o computador" (o instalador não tem assinatura digital): clique em **Mais informações → Executar assim mesmo**.
