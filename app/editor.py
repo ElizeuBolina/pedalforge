@@ -7,7 +7,7 @@ import unicodedata
 from pathlib import Path
 
 from PySide6.QtCore import (QEasingCurve, QParallelAnimationGroup, QPropertyAnimation, QRegularExpression, QPoint, QPointF,
-                            QRectF, QSize, Qt, QVariantAnimation, Signal)
+                            QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal)
 from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPainter, QPen, QPixmap, QRegularExpressionValidator
 from PySide6.QtWidgets import (QButtonGroup, QFileDialog, QFrame, QGraphicsDropShadowEffect, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QSlider, QStyledItemDelegate, QStyleOptionViewItem,
@@ -127,9 +127,16 @@ class PatchList(QListWidget):
     menu_requested = Signal(int, QPoint)            # right click: patch, global position
     clip_action = Signal(int, str)                  # keyboard on the selected patch: "copy" | "paste" | "delete" | "rename"
     rename_requested = Signal(int, str)             # the name typed in edit_name()
+    key_picked = Signal(object)                     # the item reached with the arrow keys, once they stop
+    NAV_KEYS = (Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp, Qt.Key_PageDown, Qt.Key_Home, Qt.Key_End)
+    KEY_DELAY = 250                                 # ms: holding an arrow opens only the patch it stops on
 
     def __init__(self):
         super().__init__()
+        self.key_timer = QTimer(self)
+        self.key_timer.setSingleShot(True)
+        self.key_timer.setInterval(self.KEY_DELAY)
+        self.key_timer.timeout.connect(self._key_stopped)
         self.press = None
         self.floating = None
         self.drop = None                            # ("move", to, gap row, side) | ("swap"|"copy", row)
@@ -183,6 +190,14 @@ class PatchList(QListWidget):
                 self.clip_action.emit(it.data(Qt.UserRole), "rename")
                 return
         super().keyPressEvent(e)
+        if (e.key() in self.NAV_KEYS and not self.floating and not e.modifiers() & Qt.ShiftModifier
+                and self.currentItem() is not None and self.currentItem() is not it):
+            self.key_timer.start()
+
+    def _key_stopped(self):
+        it = self.currentItem()
+        if it is not None and not it.isHidden():
+            self.key_picked.emit(it)
 
     def contextMenuEvent(self, e):
         it = self.itemAt(e.pos())
@@ -736,6 +751,7 @@ class EditorPage(QWidget):
         self.patches.rename_requested.connect(self._rename_patch)
         self.patches.setObjectName("patchList")
         self.patches.itemClicked.connect(self._pick_patch)
+        self.patches.key_picked.connect(self._pick_patch)
         v.addWidget(self.patches, 1)
         self.btn_read_all = QPushButton(t("Backup de todos os patches...", "Back up all patches..."))
         self.btn_read_all.setToolTip(t("Lê os 100 patches da memória da pedaleira (cerca de 1 segundo, sem trocar de "
