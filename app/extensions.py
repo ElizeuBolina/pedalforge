@@ -7,7 +7,7 @@ works exactly as before; an add-on that fails to load is logged and left out.
 What an add-on can do:
 - ext.set_tone_sender(sender): deliver the tone assistant's messages to an AI some other way than copy and
   paste (see ai_panel.PasteSender for the methods a sender has);
-- ext.add_page(title, factory): one more page in the header, after the app's own (factory(win) -> QWidget);
+- ext.add_page(title, factory): one more page in the header, between Patches and Firmware (factory(win) -> QWidget);
 - ext.add_settings_card(title, factory): one more card in Configurações, before Dados locais
   (factory(settings_page) -> QWidget).
 """
