@@ -64,7 +64,7 @@ QCheckBox {{ spacing: 8px; margin-left: 10px; }}
 QFrame#irCard QCheckBox {{ spacing: 6px; margin-left: 0; color: #c5c8cf; }}
 QCheckBox::indicator {{ width: 16px; height: 16px; border: 1px solid #5b5f6a; border-radius: 4px; background: {PANEL2}; }}
 QCheckBox::indicator:hover {{ border-color: {ACCENT}; }}
-QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; image: url({CHECK}); }}
+QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; image: url("{CHECK}"); }}
 QLineEdit, QComboBox, QPlainTextEdit, QListWidget {{ background: {PANEL2}; border: 1px solid {BORDER2}; border-radius: 6px; padding: 5px 8px; selection-background-color: {ACCENT_BG}; }}
 QLineEdit:focus, QComboBox:focus {{ border-color: {ACCENT}; }}
 QLineEdit:disabled, QComboBox:disabled {{ color: {TEXT3}; }}
