@@ -617,7 +617,7 @@ class SettingsPage(QWidget):
         if sys.platform == "win32":
             os.startfile(folder)                            # noqa: S606
         else:
-            subprocess.Popen(["xdg-open", str(folder)])
+            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(folder)])
 
     # ------------------------------------------------------------ refresh
     def _lang_changed(self):
@@ -993,4 +993,4 @@ class SettingsPage(QWidget):
         if sys.platform == "win32":
             os.startfile(settings.LOGS)                     # noqa: S606
         else:
-            subprocess.Popen(["xdg-open", str(settings.LOGS)])
+            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(settings.LOGS)])

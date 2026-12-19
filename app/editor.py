@@ -98,7 +98,7 @@ class CostDelegate(QStyledItemDelegate):
         cost = index.data(COST_ROLE)
         if cost:
             p.save()
-            f = QFont("Consolas")
+            f = QFont(theme.MONO_FAMILY)
             f.setPointSizeF(9.5)
             p.setFont(f)
             if over:

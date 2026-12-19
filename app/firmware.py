@@ -2722,6 +2722,18 @@ class FirmwarePage(QWidget):
         return True
 
     def _flash(self):
+        if sys.platform not in ("win32", "darwin"):  # flashed over CoreMIDI on a G5 (14/12/2026); ALSA never tried
+            QMessageBox.information(self, "PedalForge", t(
+                "Gravar o firmware ainda não foi testado neste sistema. Gere a imagem aqui e grave a partir de um "
+                "PC com Windows ou de um Mac; o editor de patches funciona normalmente.",
+                "Flashing firmware has not been tested on this system yet. Build the image here and flash it from "
+                "a Windows PC or a Mac; the patch editor works as usual."))
+            return
+        if sys.platform == "darwin" and self.win.cfg["flash_method"] == "official":
+            QMessageBox.information(self, "PedalForge", t(
+                "O updater oficial da Zoom é um programa de Windows. No Mac, escolha gravar pela USB em Configurações.",
+                "Zoom's official updater is a Windows program. On a Mac, choose flashing over USB in Settings."))
+            return
         original = self.flash_original
         if original:
             image = self._original_bin()

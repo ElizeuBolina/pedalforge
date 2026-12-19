@@ -7,6 +7,8 @@ back to Portuguese, so nothing breaks; `python i18n.py` lists missing entries an
 entries whose {fields} differ from the Portuguese.
 """
 import locale
+import subprocess
+import sys
 
 LANGUAGES = {"pt": "Português", "en": "English"}
 LANG = "pt"
@@ -19,6 +21,12 @@ def system_language():
         name = locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "")
     except Exception:                                            # noqa: BLE001
         name = (locale.getlocale()[0] or "")
+        if name in ("", "C", "POSIX") and sys.platform == "darwin":   # an .app often starts without LANG
+            try:
+                name = subprocess.run(["defaults", "read", "-g", "AppleLocale"], capture_output=True,
+                                      text=True, timeout=2).stdout.strip()
+            except Exception:                                    # noqa: BLE001
+                name = ""
     return "pt" if name.lower().startswith(("pt", "portuguese")) else "en"
 
 
@@ -88,6 +96,8 @@ EN = {
     "não abriu a entrada MIDI (o Edit&Share ou o updater da Zoom estão abertos?)":
         "could not open the MIDI input (is Edit&Share or Zoom's updater open?)",
     "falha ao enviar pela USB (cabo desconectado?)": "sending over USB failed (cable unplugged?)",
+    "a MIDI do macOS não respondeu (erro {err}); feche e abra o PedalForge de novo":
+        "macOS MIDI did not answer (error {err}); close and open PedalForge again",
     "a USB não aceitou a mensagem (cabo desconectado?)": "USB did not take the message (cable unplugged?)",
     "a pedaleira não respondeu ({what})": "the pedal did not answer ({what})",
     "gravação cancelada": "write cancelled",
@@ -218,7 +228,6 @@ def verify(files):
 
 
 if __name__ == "__main__":
-    import sys
     from pathlib import Path
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")   # CI's console is cp1252 (no ✓/✗)
     here = Path(__file__).resolve().parent

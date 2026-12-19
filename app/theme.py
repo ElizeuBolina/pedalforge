@@ -1,4 +1,5 @@
 """Colours and the Qt style sheet, the same look as the mockup (dark panels, amber accent)."""
+import sys
 from pathlib import Path
 
 CHECK = (Path(__file__).parent / "assets" / "check.svg").as_posix()
@@ -17,8 +18,17 @@ OK = "#4cd07d"
 OK_TEXT = "#7fe0a3"
 ERROR = "#ff8a7a"
 
+# fonts by platform; on Windows the style sheet is the same as before (Segoe UI, Consolas)
+if sys.platform == "win32":
+    UI_FONT, MONO_FAMILY = '"Segoe UI"', "Consolas"
+elif sys.platform == "darwin":
+    UI_FONT, MONO_FAMILY = '".AppleSystemUIFont", "Helvetica Neue"', "Menlo"
+else:
+    UI_FONT, MONO_FAMILY = '"Noto Sans", "DejaVu Sans"', "DejaVu Sans Mono"
+MONO_FONT = f'"{MONO_FAMILY}"' if " " in MONO_FAMILY else MONO_FAMILY
+
 QSS = f"""
-* {{ font-family: "Segoe UI", "Inter", sans-serif; font-size: 10pt; color: {TEXT}; }}
+* {{ font-family: {UI_FONT}, "Inter", sans-serif; font-size: 10pt; color: {TEXT}; }}
 QMainWindow, QDialog, QWidget#page {{ background: {BG}; }}
 QWidget#header {{ background: {PANEL}; border-bottom: 1px solid {BORDER}; }}
 QLabel#brand {{ font-size: 13pt; font-weight: 700; }}
@@ -58,15 +68,15 @@ QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; im
 QLineEdit, QComboBox, QPlainTextEdit, QListWidget {{ background: {PANEL2}; border: 1px solid {BORDER2}; border-radius: 6px; padding: 5px 8px; selection-background-color: {ACCENT_BG}; }}
 QLineEdit:focus, QComboBox:focus {{ border-color: {ACCENT}; }}
 QLineEdit:disabled, QComboBox:disabled {{ color: {TEXT3}; }}
-QLineEdit {{ font-family: Consolas, monospace; font-size: 11pt; }}
+QLineEdit {{ font-family: {MONO_FONT}, monospace; font-size: 11pt; }}
 QComboBox QAbstractItemView {{ background: {PANEL2}; border: 1px solid {BORDER2}; selection-background-color: #2a2c33; }}
 QListWidget#irList {{ padding: 4px; outline: none; }}
 QListWidget#irList::item {{ padding: 8px 6px; border-radius: 6px; }}
 QListWidget#irList::item:selected {{ background: {ACCENT_BG}; color: #ffe0a8; }}
 QListWidget#irList::item:hover:!selected {{ background: #22242a; }}
-QPlainTextEdit#log {{ font-family: Consolas, monospace; font-size: 8.5pt; color: {TEXT2}; }}
+QPlainTextEdit#log {{ font-family: {MONO_FONT}, monospace; font-size: 8.5pt; color: {TEXT2}; }}
 
-QPushButton#seg {{ border-radius: 0; padding: 6px 14px; min-width: 44px; font-family: Consolas, monospace; }}
+QPushButton#seg {{ border-radius: 0; padding: 6px 14px; min-width: 44px; font-family: {MONO_FONT}, monospace; }}
 QPushButton#seg[pos="first"] {{ border-top-left-radius: 7px; border-bottom-left-radius: 7px; }}
 QPushButton#seg[pos="last"] {{ border-top-right-radius: 7px; border-bottom-right-radius: 7px; }}
 QPushButton#seg:checked {{ background: {ACCENT}; color: #1a1305; border-color: {ACCENT}; font-weight: 700; }}
@@ -102,15 +112,15 @@ QListWidget#patchList::item {{ padding: 7px 8px; border-radius: 7px; }}
 QListWidget#patchList::item:selected {{ background: #262830; color: #ffffff; }}
 QListWidget#patchList::item:hover:!selected {{ background: #1c1d22; }}
 QFrame#banner {{ background: #1d1f24; border: 1px solid {BORDER2}; border-radius: 10px; }}
-QLineEdit#patchName {{ font-family: "Segoe UI"; font-size: 22pt; font-weight: 800; color: #ffffff; background: transparent; border: none; border-bottom: 1px solid #3a3d45; border-radius: 0; padding: 0 0 2px 0; min-width: 260px; }}
+QLineEdit#patchName {{ font-family: {UI_FONT}; font-size: 22pt; font-weight: 800; color: #ffffff; background: transparent; border: none; border-bottom: 1px solid #3a3d45; border-radius: 0; padding: 0 0 2px 0; min-width: 260px; }}
 QLineEdit#patchName:focus {{ border-bottom-color: {ACCENT}; }}
-QLineEdit#patchRename {{ font-family: "Segoe UI"; font-size: 10pt; color: #ffffff; background: #15161a; border: 1px solid {ACCENT}; border-radius: 5px; padding: 0 4px; }}
+QLineEdit#patchRename {{ font-family: {UI_FONT}; font-size: 10pt; color: #ffffff; background: #15161a; border: 1px solid {ACCENT}; border-radius: 5px; padding: 0 4px; }}
 QLabel#patchFloat {{ background: #2e2512; border: 1px solid {ACCENT}; border-radius: 7px; padding: 0 8px; color: #ffe0a8; }}
-QLabel#mono {{ font-family: Consolas, monospace; font-size: 11pt; }}
+QLabel#mono {{ font-family: {MONO_FONT}, monospace; font-size: 11pt; }}
 QLabel#strong {{ font-weight: 600; }}
-QLabel#dspNum {{ font-family: Consolas, monospace; font-size: 16pt; color: {OK}; }}
-QLabel#dspWarn {{ font-family: Consolas, monospace; font-size: 16pt; color: {ACCENT}; }}
-QLabel#dspBad {{ font-family: Consolas, monospace; font-size: 16pt; color: #ff6b5a; }}
+QLabel#dspNum {{ font-family: {MONO_FONT}, monospace; font-size: 16pt; color: {OK}; }}
+QLabel#dspWarn {{ font-family: {MONO_FONT}, monospace; font-size: 16pt; color: {ACCENT}; }}
+QLabel#dspBad {{ font-family: {MONO_FONT}, monospace; font-size: 16pt; color: #ff6b5a; }}
 QFrame#boardWrap {{ background: #5a3a23; border: 1px solid #3b2a1c; border-radius: 14px; }}
 QLabel#boardTitle {{ color: #f0e4d2; font-size: 8.5pt; font-weight: 700; letter-spacing: 1px; }}
 QLabel#boardHint {{ color: #f0e4d2; font-size: 8.5pt; background: rgba(10,10,12,0.6); border-radius: 9px; padding: 3px 10px; }}
@@ -143,7 +153,7 @@ QPushButton#sideItem:checked {{ background: #262830; color: {TEXT}; }}
 QScrollArea#pageScroll {{ background: {BG}; }}
 QLabel#h3 {{ font-weight: 600; }}
 QLabel#warn {{ color: {ACCENT}; }}
-QLabel#path {{ font-family: Consolas, monospace; color: #c5c8cf; padding: 7px 10px; border-radius: 6px; background: {PANEL2}; border: 1px solid {BORDER2}; }}
+QLabel#path {{ font-family: {MONO_FONT}, monospace; color: #c5c8cf; padding: 7px 10px; border-radius: 6px; background: {PANEL2}; border: 1px solid {BORDER2}; }}
 QFrame#subcard {{ background: #1a1b20; border: 1px solid #2a2c33; border-radius: 10px; }}
 QFrame#okBox {{ background: #14231a; border: 1px solid #2c4a37; border-radius: 10px; }}
 QLabel#okText {{ color: #b9d8c4; }}
@@ -166,21 +176,21 @@ QFrame#warnBox {{ background: #241a10; border: 1px solid #5a4520; border-radius:
 QLabel#warnText {{ color: #f1d9ad; }}
 QFrame#dangerBox {{ background: #221615; border: 1px solid #4a2a26; border-radius: 10px; }}
 QLabel#dangerText {{ color: #f0c2ba; }}
-QLabel#lcd {{ background: #0b2a1d; border: 2px solid #1f5a3e; border-radius: 6px; color: #7ff0b0; font-family: Consolas, monospace; font-size: 8pt; }}
-QLabel#irPos {{ font-family: Consolas, monospace; font-size: 14pt; color: {ACCENT}; }}
+QLabel#lcd {{ background: #0b2a1d; border: 2px solid #1f5a3e; border-radius: 6px; color: #7ff0b0; font-family: {MONO_FONT}, monospace; font-size: 8pt; }}
+QLabel#irPos {{ font-family: {MONO_FONT}, monospace; font-size: 14pt; color: {ACCENT}; }}
 QLabel#tiny {{ color: {TEXT2}; font-size: 8pt; }}
-QLabel#mono {{ font-family: Consolas, monospace; }}
+QLabel#mono {{ font-family: {MONO_FONT}, monospace; }}
 QLabel#badge {{ font-size: 9pt; padding: 3px 8px; border-radius: 10px; background: {ACCENT_BG}; color: {ACCENT}; border: 1px solid #5a4520; }}
 QPushButton#arrow {{ min-width: 40px; max-width: 44px; min-height: 26px; max-height: 28px; padding: 0; border-radius: 6px; }}
-QPushButton#tap {{ min-width: 52px; min-height: 34px; padding: 0 6px; border-radius: 8px; font-family: Consolas, monospace; }}
+QPushButton#tap {{ min-width: 52px; min-height: 34px; padding: 0 6px; border-radius: 8px; font-family: {MONO_FONT}, monospace; }}
 QPushButton#tap:checked {{ border-color: {ACCENT}; background: {ACCENT_BG}; }}
 QPushButton#graphBtn {{ min-height: 34px; padding: 0 12px; border-radius: 8px; }}
 QPushButton#graphBtn:checked {{ border-color: {ACCENT}; background: {ACCENT_BG}; }}
 QPushButton#remove {{ min-width: 40px; max-width: 40px; min-height: 40px; max-height: 40px; padding: 0; border-radius: 8px; border: 1px solid #4a2a26; background: #221615; color: #ff9a8c; }}
 QPushButton#resOpt {{ text-align: left; padding: 6px 12px; min-height: 58px; border-radius: 8px; border: 1px solid {BORDER2}; background: #1a1b20; }}
 QPushButton#resOpt:checked {{ background: #1f1c14; }}
-QLabel#errPill {{ font-family: Consolas, monospace; font-size: 8.5pt; padding: 1px 7px; border-radius: 9px; color: #7fe0a3; border: 1px solid #2c4a37; background: #14231a; }}
-QLabel#errPillBad {{ font-family: Consolas, monospace; font-size: 8.5pt; padding: 1px 7px; border-radius: 9px; color: {ACCENT}; border: 1px solid #5a4520; background: #241a10; }}
+QLabel#errPill {{ font-family: {MONO_FONT}, monospace; font-size: 8.5pt; padding: 1px 7px; border-radius: 9px; color: #7fe0a3; border: 1px solid #2c4a37; background: #14231a; }}
+QLabel#errPillBad {{ font-family: {MONO_FONT}, monospace; font-size: 8.5pt; padding: 1px 7px; border-radius: 9px; color: {ACCENT}; border: 1px solid #5a4520; background: #241a10; }}
 QFrame#filterBox {{ background: {PANEL}; border: 1px solid {BORDER}; border-radius: 10px; }}
 QPushButton#filter {{ border: none; border-radius: 7px; background: transparent; color: #c5c8cf; padding: 0 12px; min-height: 34px; }}
 QPushButton#filter:checked {{ background: #2e2512; color: {ACCENT}; font-weight: 600; }}

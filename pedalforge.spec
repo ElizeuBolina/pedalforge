@@ -5,6 +5,9 @@
 # The folder keeps the name "Loader Zoom" and also has a "Loader Zoom.exe" (the same launcher):
 # loaders 1.x update themselves only from a .zip with "Loader Zoom\Loader Zoom.exe" in it.
 #
+# On macOS the same command makes dist/PedalForge.app instead (no "Loader Zoom" copy: only
+# Windows loaders update themselves), for the machine's own architecture.
+#
 # What goes in (see pedalforge_exe.py for why):
 #   - Python and the libraries the project imports (found by analysing the project's modules);
 #   - the project's own files as plain files under app\: only what git tracks in app\ (the
@@ -18,6 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(SPECPATH)
+MACOS = sys.platform == "darwin"
 APP_DIRS = ["app", "loader", "g3", "g5", "editshare"]
 KEEP_DOCS = {"g3/docs/g3_effects_map_2.10.md", "g5/docs/g5_effects_map_1.20.md"}   # read by app/effects.py
 
@@ -53,6 +57,8 @@ a.pure = [m for m in a.pure if m[0] not in app_modules]       # they run from ap
 QT_UNUSED = ("opengl32sw.dll", "Qt6Quick", "Qt6Qml", "Qt6Pdf", "Qt6Network", "Qt6VirtualKeyboard",
              "PySide6/translations", "plugins/imageformats/qpdf", "plugins/platforminputcontexts",
              "plugins/networkinformation", "plugins/tls")
+if MACOS:                                                   # the same modules as frameworks
+    QT_UNUSED += ("QtQuick", "QtQml", "QtPdf", "QtNetwork", "QtVirtualKeyboard")
 
 
 def used(entry):
@@ -64,7 +70,31 @@ a.binaries = [b for b in a.binaries if used(b)]
 a.datas = [d for d in a.datas if used(d)]
 
 pyz = PYZ(a.pure)
-icon = str(ROOT / "loader" / "icon.ico")                    # made by loader/make_icon.py
-exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="PedalForge", console=False, icon=icon)
-old = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Loader Zoom", console=False, icon=icon)
-coll = COLLECT(exe, old, a.binaries, a.datas, name="Loader Zoom")
+
+
+def mac_icon():
+    """loader/make_icon.py's drawing on Apple's icon grid (824 of 1024 px, transparent around), as .icns."""
+    import make_icon                                        # loader/ is on sys.path (below)
+    from PIL import Image
+    art = make_icon.draw().resize((824, 824), Image.LANCZOS)
+    im = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+    im.paste(art, (100, 100), art)
+    path = Path(workpath) / "PedalForge.icns"
+    im.save(path)
+    return str(path)
+
+
+if MACOS:
+    sys.path.insert(0, str(ROOT / "loader"))
+    from version import VERSION
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="PedalForge", console=False)
+    coll = COLLECT(exe, a.binaries, a.datas, name="PedalForge")
+    app = BUNDLE(coll, name="PedalForge.app", icon=mac_icon(), bundle_identifier="io.github.pedalforge",
+                 version=VERSION, info_plist={"CFBundleDisplayName": "PedalForge",
+                                              "CFBundleVersion": VERSION,
+                                              "NSHighResolutionCapable": True})
+else:
+    icon = str(ROOT / "loader" / "icon.ico")                # made by loader/make_icon.py
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="PedalForge", console=False, icon=icon)
+    old = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Loader Zoom", console=False, icon=icon)
+    coll = COLLECT(exe, old, a.binaries, a.datas, name="Loader Zoom")

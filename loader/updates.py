@@ -92,6 +92,8 @@ def writable(folder):
 def can_self_update(info):
     """None if the loader can update itself to `info`, else the reason why not (it then only
     opens the release page)."""
+    if sys.platform != "win32":
+        return "platform"                   # the release .zip holds the Windows program
     if not packaged():
         return "source"                     # from the source code: git pull / download
     if not info.get("zip_url") or not info.get("sha_url"):

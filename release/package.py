@@ -8,8 +8,14 @@ Notepad) and the "Loader Zoom" folder (PedalForge.exe, Loader Zoom.exe and _inte
 which both PowerShell (Get-FileHash) users and `sha256sum -c` accept; the loader's
 updater (loader/updates.py) reads it too. Used by "Build exe.bat" and the release
 workflow, so both make the same files.
+
+On macOS it zips dist/PedalForge.app instead (with ditto, which keeps the bundle's symlinks
+and signature): dist/PedalForge-<version>-macos-<arch>.zip and its .sha256, the same format.
+The Windows updater only looks for the -win64.zip, so both can sit in one release.
 """
 import hashlib
+import platform
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -20,9 +26,28 @@ from version import VERSION  # noqa: E402
 
 DIST = ROOT / "dist"
 APP = DIST / "Loader Zoom"
+MAC_APP = DIST / "PedalForge.app"
+
+
+def checksum(zpath):
+    h = hashlib.sha256(zpath.read_bytes()).hexdigest()
+    Path(f"{zpath}.sha256").write_bytes(f"{h}  {zpath.name}\n".encode("ascii"))
+    print(zpath)
+    print(f"{zpath}.sha256  {h}")
+
+
+def macos():
+    if not (MAC_APP / "Contents" / "MacOS" / "PedalForge").is_file():
+        sys.exit(f"{MAC_APP} is incomplete: run PyInstaller first")
+    zpath = DIST / f"PedalForge-{VERSION}-macos-{platform.machine()}.zip"
+    zpath.unlink(missing_ok=True)
+    subprocess.run(["ditto", "-c", "-k", "--keepParent", str(MAC_APP), str(zpath)], check=True)
+    checksum(zpath)
 
 
 def main():
+    if sys.platform == "darwin":
+        return macos()
     if not all((APP / f).is_file() for f in ("PedalForge.exe", "Loader Zoom.exe")) or not (APP / "_internal").is_dir():
         sys.exit(f"{APP} is incomplete: run PyInstaller first")
     readme = (ROOT / "release" / "LEIA-ME.txt").read_text(encoding="utf-8")
@@ -33,10 +58,7 @@ def main():
         for f in sorted(APP.rglob("*")):
             if f.is_file():
                 z.write(f, f.relative_to(DIST).as_posix())
-    h = hashlib.sha256(zpath.read_bytes()).hexdigest()
-    Path(f"{zpath}.sha256").write_bytes(f"{h}  {zpath.name}\n".encode("ascii"))
-    print(zpath)
-    print(f"{zpath}.sha256  {h}")
+    checksum(zpath)
 
 
 if __name__ == "__main__":

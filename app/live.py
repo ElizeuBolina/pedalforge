@@ -3,6 +3,7 @@ the window queues (knob moves are merged so only the latest value of each knob g
 turns what the pedal sends into Qt signals."""
 import ctypes
 import queue
+import sys
 import threading
 import time
 from pathlib import Path
@@ -23,38 +24,46 @@ class SwapError(Exception):
     pass
 
 
-class LivePort(zoom_usb.MidiPort):
-    """zoom_usb.MidiPort that also receives and sends short messages (Program Change)."""
+if sys.platform == "win32":
+    class LivePort(zoom_usb.MidiPort):
+        """zoom_usb.MidiPort that also receives and sends short messages (Program Change)."""
 
-    def _on_in(self, h, msg, inst, p1, p2):
-        if msg == 0x3C4:                                       # MIM_LONGDATA
-            self.q.put(p1)
-        elif msg == 0x3C3:                                     # MIM_DATA
-            st = p1 & 0xFF
-            n = 2 if st & 0xF0 in (0xC0, 0xD0) else 1 if st >= 0xF8 else 3
-            self.q.put(("short", bytes((p1 >> (8 * i)) & 0xFF for i in range(n))))
+        def _on_in(self, h, msg, inst, p1, p2):
+            if msg == 0x3C4:                                       # MIM_LONGDATA
+                self.q.put(p1)
+            elif msg == 0x3C3:                                     # MIM_DATA
+                st = p1 & 0xFF
+                n = 2 if st & 0xF0 in (0xC0, 0xD0) else 1 if st >= 0xF8 else 3
+                self.q.put(("short", bytes((p1 >> (8 * i)) & 0xFF for i in range(n))))
 
-    def recv(self, timeout):
-        end = time.monotonic() + timeout
-        while True:
-            try:
-                item = self.q.get(timeout=max(0.0, end - time.monotonic()))
-            except queue.Empty:
-                return None
-            if isinstance(item, tuple):
-                return item[1]
-            for b, h in self.bufs:
-                if ctypes.addressof(h) == item:
-                    data = b.raw[:h.dwBytesRecorded]
-                    self.winmm.midiInUnprepareHeader(self.hin, ctypes.byref(h), ctypes.sizeof(h))
-                    if self.hin:
-                        self._add(h)
-                    if data:
-                        return data
+        def recv(self, timeout):
+            end = time.monotonic() + timeout
+            while True:
+                try:
+                    item = self.q.get(timeout=max(0.0, end - time.monotonic()))
+                except queue.Empty:
+                    return None
+                if isinstance(item, tuple):
+                    return item[1]
+                for b, h in self.bufs:
+                    if ctypes.addressof(h) == item:
+                        data = b.raw[:h.dwBytesRecorded]
+                        self.winmm.midiInUnprepareHeader(self.hin, ctypes.byref(h), ctypes.sizeof(h))
+                        if self.hin:
+                            self._add(h)
+                        if data:
+                            return data
 
-    def short(self, *data):
-        zoom_usb._check(self.winmm.midiOutShortMsg(self.hout, sum(b << (8 * i) for i, b in enumerate(data))),
-                        "midiOutShortMsg")
+        def short(self, *data):
+            zoom_usb._check(self.winmm.midiOutShortMsg(self.hout, sum(b << (8 * i) for i, b in enumerate(data))),
+                            "midiOutShortMsg")
+
+else:
+    class LivePort(zoom_usb.MidiPort):
+        """zoom_usb.MidiPort (python-rtmidi) that also receives short messages (Program Change);
+        short() comes from the base class."""
+
+        RECEIVE_SHORT = True
 
 
 class Live(QObject):

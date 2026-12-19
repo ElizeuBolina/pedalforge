@@ -30,11 +30,13 @@ fixed by writing again in update mode (proven on the G3, 29/11/2026).
     python zoom_usb.py identify                        what the pedal answers (model)
     python zoom_usb.py write firmware.bin --pedal g3   writes it (the pedal in update mode)
 
-Windows only (winmm through ctypes, no extra packages). Close Edit&Share and the Zoom updater first.
+MIDI: winmm through ctypes on Windows (no extra packages), python-rtmidi on macOS and Linux.
+Close Edit&Share and the Zoom updater first.
 """
 import ctypes
 import queue
 import sys
+import threading
 import time
 import zlib
 from pathlib import Path
@@ -128,7 +130,7 @@ def chunks(firmware, pedal):
 
 
 # ---------------------------------------------------------------- Windows MIDI
-class MidiPort:
+class WinmmPort:
     """A pair of winmm MIDI ports whose name contains `name`. send(bytes) / recv(timeout)."""
 
     def __init__(self, name="ZOOM"):
@@ -142,7 +144,7 @@ class MidiPort:
                         ("reserved", ctypes.c_size_t), ("dwOffset", wintypes.DWORD),
                         ("dwReserved", ctypes.c_size_t * 8)]
         self.MIDIHDR = MIDIHDR
-        ins, outs = ports()
+        ins, outs = winmm_ports()
         try:
             iin = next(i for i, n in enumerate(ins) if name.lower() in n.lower())
             iout = next(i for i, n in enumerate(outs) if name.lower() in n.lower())
@@ -243,7 +245,7 @@ def _check(rc, what):
         raise FlashError(f"{what} (winmm {rc})")
 
 
-def ports():
+def winmm_ports():
     """(MIDI inputs, MIDI outputs) by name."""
     from ctypes import wintypes
     w = ctypes.WinDLL("winmm")
@@ -267,6 +269,159 @@ def ports():
         w.midiOutGetDevCapsW(i, ctypes.byref(c), ctypes.sizeof(c))
         outs.append(c.szPname)
     return ins, outs
+
+
+# ---------------------------------------------------------------- macOS / Linux MIDI
+# ---------------------------------------------------------------- CoreMIDI client (macOS)
+COREMIDI_WAIT = 5.0                     # seconds a busy MIDI server gets (e.g. the app reopened at once)
+_rtmidi_lock = threading.Lock()
+_coremidi_ok = False
+
+
+def _coremidi_client_status():
+    """OSStatus of a test MIDIClientCreate (0 = the MIDI server takes clients); the client is disposed."""
+    cm = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreMIDI.framework/CoreMIDI")
+    cf = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    cf.CFStringCreateWithCString.restype = ctypes.c_void_p
+    cf.CFStringCreateWithCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+    cf.CFRelease.argtypes = [ctypes.c_void_p]
+    cm.MIDIClientCreate.restype = ctypes.c_int32
+    cm.MIDIClientCreate.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                    ctypes.POINTER(ctypes.c_uint32)]
+    cm.MIDIClientDispose.argtypes = [ctypes.c_uint32]
+    name = cf.CFStringCreateWithCString(None, b"PedalForge", 0x08000100)          # kCFStringEncodingUTF8
+    client = ctypes.c_uint32()
+    try:
+        status = cm.MIDIClientCreate(name, None, None, ctypes.byref(client))
+        if status == 0:
+            cm.MIDIClientDispose(client)
+        return status
+    finally:
+        cf.CFRelease(name)
+
+
+def _rtmidi_ready(status=None, wait=COREMIDI_WAIT):
+    """Before python-rtmidi's first object on macOS: RtMidi creates the process's CoreMIDI client then, and
+    when that fails it aborts the whole process (the error is thrown through a throw() function), e.g. when
+    the app is reopened while the old one is still letting go of the MIDI server. So a client is tried here
+    first, again until `wait` runs out; a server that never takes one raises FlashError instead."""
+    global _coremidi_ok
+    if _coremidi_ok or sys.platform != "darwin":
+        return
+    status = status or _coremidi_client_status
+    end = time.monotonic() + wait
+    while True:
+        err = status()
+        if err == 0:
+            _coremidi_ok = True
+            return
+        if time.monotonic() >= end:
+            raise FlashError(t("a MIDI do macOS não respondeu (erro {err}); feche e abra o PedalForge de novo",
+                               err=err))
+        time.sleep(0.25)
+
+
+def _rtmidi_pair():
+    """(MidiIn, MidiOut), one thread at a time (RtMidi's CoreMIDI client is a static without a lock)."""
+    import rtmidi
+    with _rtmidi_lock:
+        _rtmidi_ready()
+        return rtmidi.MidiIn(), rtmidi.MidiOut()
+
+
+class RtMidiPort:
+    """WinmmPort's counterpart on macOS and Linux, through python-rtmidi (CoreMIDI / ALSA).
+
+    Same interface: send(bytes) / recv(timeout) / close(). recv returns SysEx messages; a subclass
+    that sets RECEIVE_SHORT also gets short messages (Program Change...) from recv, and can send
+    them with short(*data)."""
+
+    RECEIVE_SHORT = False
+
+    def __init__(self, name="ZOOM"):
+        import rtmidi
+        self.q = queue.Queue()
+        self.midi_in = self.midi_out = None
+        try:
+            midi_in, midi_out = _rtmidi_pair()
+        except rtmidi.RtMidiError as e:
+            raise FlashError(f"{t('não abriu a entrada MIDI (o Edit&Share ou o updater da Zoom estão abertos?)')} ({e})") from None
+        ins, outs = midi_in.get_ports(), midi_out.get_ports()
+        try:
+            iin = next(i for i, n in enumerate(ins) if name.lower() in n.lower())
+            iout = next(i for i, n in enumerate(outs) if name.lower() in n.lower())
+        except StopIteration:
+            raise FlashError(t("a pedaleira não apareceu na USB (nenhuma porta MIDI \"{name}\"). "
+                               "Portas: {ports}", name=name, ports=", ".join(ins) or "-")) from None
+        self.name = outs[iout]
+        try:
+            midi_out.open_port(iout)
+            self.midi_out = midi_out
+        except rtmidi.RtMidiError as e:
+            raise FlashError(f"{t('não abriu a saída MIDI (o Edit&Share ou o updater da Zoom estão abertos?)')} ({e})") from None
+        try:
+            midi_in.ignore_types(sysex=False, timing=True, active_sense=True)
+            midi_in.set_callback(self._on_in)
+            midi_in.open_port(iin)
+            self.midi_in = midi_in
+        except rtmidi.RtMidiError as e:
+            self.close()
+            raise FlashError(f"{t('não abriu a entrada MIDI (o Edit&Share ou o updater da Zoom estão abertos?)')} ({e})") from None
+        # a request sent right after opening is lost (seen on the G3 in update mode, 05/12/2026)
+        time.sleep(OPEN_SETTLE)
+
+    def _on_in(self, event, data=None):           # rtmidi's thread: only queue
+        message = bytes(event[0])
+        if message and (message[0] == 0xF0 or self.RECEIVE_SHORT):
+            self.q.put(message)
+
+    def recv(self, timeout):
+        """Next SysEx message (bytes) or None after `timeout` seconds."""
+        try:
+            return self.q.get(timeout=max(0.0, timeout))
+        except queue.Empty:
+            return None
+
+    def send(self, data):
+        if not self.midi_out:
+            raise FlashError(t("falha ao enviar pela USB (cabo desconectado?)"))
+        try:
+            self.midi_out.send_message(list(bytes(data)))
+        except Exception as e:                    # noqa: BLE001  (rtmidi raises several types)
+            raise FlashError(f"{t('falha ao enviar pela USB (cabo desconectado?)')} ({e})") from None
+
+    def short(self, *data):
+        self.send(bytes(data))
+
+    def close(self):
+        for attr in ("midi_in", "midi_out"):
+            port = getattr(self, attr, None)
+            if port is not None:
+                setattr(self, attr, None)
+                port.close_port()
+                port.delete()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+
+def rtmidi_ports():
+    """(MIDI inputs, MIDI outputs) by name, through python-rtmidi."""
+    midi_in, midi_out = _rtmidi_pair()
+    try:
+        return midi_in.get_ports(), midi_out.get_ports()
+    finally:
+        midi_in.delete()
+        midi_out.delete()
+
+
+if sys.platform == "win32":
+    MidiPort, ports = WinmmPort, winmm_ports
+else:
+    MidiPort, ports = RtMidiPort, rtmidi_ports
 
 
 # ---------------------------------------------------------------- the transfer

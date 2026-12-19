@@ -696,7 +696,7 @@ class ChainLevel(LevelKnob):
         p.drawText(QRectF(8, 0, 52, self.height()), Qt.AlignVCenter | Qt.AlignLeft, t("SAÍDA", "OUTPUT"))
         c = self.knob_centre()
         draw_knob(p, c.x(), c.y(), self.KNOB, self.value or 0, self.mx, "black", False)
-        p.setFont(QFont("Consolas", 10, QFont.Bold))
+        p.setFont(QFont(theme.MONO_FAMILY, 10, QFont.Bold))
         p.setPen(QColor("#f3f4f6" if self.value is not None else "#6b6e76"))
         p.drawText(QRectF(86, 0, 32, self.height()), Qt.AlignVCenter | Qt.AlignLeft,
                    "—" if self.value is None else str(self.value))
