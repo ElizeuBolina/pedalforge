@@ -107,12 +107,16 @@ class MainWindow(QMainWindow):
         self.nav = QButtonGroup(self)
         nav_row = QHBoxLayout()
         nav_row.setSpacing(4)
+        buttons = []
         for i, name in enumerate(PAGES + [title for title, _ in extensions.pages]):
             b = QPushButton(name)
             b.setObjectName("nav")
             b.setCheckable(True)
             b.setCursor(Qt.PointingHandCursor)
             self.nav.addButton(b, i)
+            buttons.append(b)
+        # shown order: Patches, the add-ons' pages, Firmware, Settings; the ids stay the indexes in self.pages
+        for b in buttons[:1] + buttons[len(PAGES):] + buttons[1:len(PAGES)]:
             nav_row.addWidget(b)
         self.nav.idClicked.connect(self._go)
         row.addLayout(nav_row)

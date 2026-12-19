@@ -71,6 +71,12 @@ jobs:
             "dist/PedalForge-$env:VER-setup.exe" "dist/PedalForge-$env:VER-setup.exe.sha256" `
             "dist/PedalForge-$env:VER-win64.zip" "dist/PedalForge-$env:VER-win64.zip.sha256" `
             --draft --title "PedalForge $env:VER" --generate-notes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # GitHub's generated notes end each line with "by @author in <PR>": keep only the PR link.
+          $body = gh release view "${{ github.ref_name }}" --json body -q .body
+          $body = ($body -join "`n") -replace ' by @[A-Za-z0-9-]+ in ', ' in '
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP/notes.md", $body)
+          gh release edit "${{ github.ref_name }}" --notes-file "$env:RUNNER_TEMP/notes.md"
 
   macos:
     needs: build             # the draft release exists by now
