@@ -24,7 +24,7 @@ QTreeWidget#t3kTree::item:hover:!selected {{ background: #24262c; }}
 QTreeWidget#t3kTree::indicator {{ width: 15px; height: 15px; border: 1px solid #6b6f79; border-radius: 4px;
     background: {theme.PANEL}; }}
 QTreeWidget#t3kTree::indicator:hover {{ border-color: {theme.ACCENT}; }}
-QTreeWidget#t3kTree::indicator:checked {{ background: {theme.ACCENT}; border-color: {theme.ACCENT}; image: url({theme.CHECK}); }}
+QTreeWidget#t3kTree::indicator:checked {{ background: {theme.ACCENT}; border-color: {theme.ACCENT}; image: url("{theme.CHECK}"); }}
 QTreeWidget#t3kTree QHeaderView::section {{ background: {theme.PANEL}; color: {theme.TEXT2}; border: none;
     border-bottom: 1px solid {theme.BORDER2}; padding: 6px 6px; font-weight: 600; }}
 """
