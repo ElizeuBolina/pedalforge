@@ -1048,9 +1048,18 @@ class EditorPage(QWidget):
 
     @property
     def dsp_limit(self):
-        """What slots 1-8 may add up to: the G3's measured 210 (Configurações), or, on the G5, the most
-        they can sum, since it ran all 8 at the heaviest without trouble."""
-        return effects.G5_DSP_TESTED if self.spec is patch.G5 else effects.g3_limit()
+        """What slots 1-8 of the open patch may add up to (limit_with)."""
+        return self.limit_with(s.effect for s in self.patch.slots) if self.patch is not None else self.limit_with(())
+
+    def limit_with(self, ids):
+        """What a patch with these effect IDs may add up to: the G3's measured 210 (Configurações); on the G5 the
+        most its slots can sum (it ran all 8 at the heaviest without trouble), but G5_NAM_LIMIT with the NAM in it
+        (past that the NAM crackles)."""
+        if self.spec is not patch.G5:
+            return effects.g3_limit()
+        if any(effects.is_nam(self.catalogue.get(i)) for i in ids):
+            return effects.G5_NAM_LIMIT
+        return effects.G5_DSP_TESTED
 
     def _pedal_slot(self, slot):
         """The G5's slot 9: the Z-Pedal's own unit. It takes only Z-Pedal effects, and they go nowhere else
@@ -1296,7 +1305,7 @@ class EditorPage(QWidget):
                 files[int(k)] = [str(x) for x in v]
             except (TypeError, ValueError):
                 continue
-        return ai_tone.Context(self.spec, self.catalogue, self.dsp_limit, hosts,
+        return ai_tone.Context(self.spec, self.catalogue, self.limit_with(()), hosts,
                                nam_name=str(rig.get("nam") or ""), ir_files=files, nam_label=str(rig.get("label") or ""),
                                nam_meta=dict(rig.get("meta") or {}), downloads=self.ai_downloads(rig, files))
 
@@ -1620,10 +1629,11 @@ class EditorPage(QWidget):
                 return
             cost = lambda e: 0 if effects.is_empty(e) else self.catalogue[e].budget    # noqa: E731
             total = sum(cost(x.effect) for x in self.patch.slots) - cost(s.effect) + cost(eid)
-            if total > self.dsp_limit and QMessageBox.question(
+            lim = self.limit_with([x.effect for x in self.patch.slots if x is not s] + [eid])
+            if total > lim and QMessageBox.question(
                     self, "PedalForge", t(f"Com o {self.catalogue[eid].name} aqui o patch passa do limite de DSP "
-                    f"({fmt(total)} de ~{self.dsp_limit:.0f}) e a pedaleira pode mostrar \"DSP Full!\". "
-                    "Colar mesmo assim?", f"With {self.catalogue[eid].name} here the patch goes past the DSP limit ({fmt(total)} of ~{self.dsp_limit:.0f}) and the pedal may show \"DSP Full!\". Paste anyway?")) != QMessageBox.Yes:
+                    f"({fmt(total)} de ~{lim:.0f}) e a pedaleira pode mostrar \"DSP Full!\" ou estalar. "
+                    "Colar mesmo assim?", f"With {self.catalogue[eid].name} here the patch goes past the DSP limit ({fmt(total)} of ~{lim:.0f}) and the pedal may show \"DSP Full!\" or crackle. Paste anyway?")) != QMessageBox.Yes:
                 return
         else:
             eid, knobs, on = self._empty_id(slot), [0] * self.spec.knobs, False
@@ -1970,7 +1980,10 @@ class EditorPage(QWidget):
         lim = self.dsp_limit
         k = lim / effects.DSP_LIMIT                             # the warning colours scale with the pedal's limit
         name = "dspBad" if total >= effects.DSP_BAD * k else "dspWarn" if total >= effects.DSP_WARN * k else "dspNum"
-        self.dsp_note.setText(t("G5: nenhum limite achado (os 8 amps mais pesados juntos funcionam)",
+        nam = any(effects.is_nam(self.catalogue.get(s.effect)) for s in self.patch.slots)
+        self.dsp_note.setText(t(f"G5 com NAM: limite {lim:.0f} (medido; acima disso a captura estala)",
+                                f"G5 with NAM: limit {lim:.0f} (measured; past it the capture crackles)") if self.spec is patch.G5 and nam
+                              else t("G5: nenhum limite achado (os 8 amps mais pesados juntos funcionam)",
                                 "G5: no limit found (its 8 heaviest amps work together)") if self.spec is patch.G5
                               else t(f"Limite da G3: {lim:.0f} (processamento liberado, 372 MHz)", f"G3 limit: {lim:.0f} (unlocked processing, 372 MHz)")
                               if effects.G3_BOOST else t(f"Limite da G3: {lim:.0f} (medido no pedal)", f"G3 limit: {lim:.0f} (measured on the pedal)"))
@@ -2017,6 +2030,8 @@ class EditorPage(QWidget):
         cur = self.patch.slots[self.sel]
         base = sum(self.catalogue[s.effect].budget for k, s in enumerate(self.patch.slots)   # the others' DSP
                    if k != self.sel and not effects.is_empty(s.effect))
+        others = [s.effect for k, s in enumerate(self.patch.slots) if k != self.sel]
+        lim = lambda e: self.limit_with(others + [e.id])        # noqa: E731  (the NAM lowers the G5's limit)
         self.library.clear()
         query = self.fx_search.text().strip()
         items = sorted((e for e in self.catalogue.values()
@@ -2024,7 +2039,7 @@ class EditorPage(QWidget):
                        key=lambda e: (list(effects.CATS).index(e.cat), e.name.lower()))
         hidden = 0
         if self.fit_only.isChecked():                # the slot's own effect stays, even past the limit
-            fit = [e for e in items if e.id == cur.effect or base + e.budget <= self.dsp_limit]
+            fit = [e for e in items if e.id == cur.effect or base + e.budget <= lim(e)]
             hidden, items = len(items) - len(fit), fit
         empty = self.catalogue[self._empty_id(self.sel)]
         show_empty = self.filter == "all" and (not query or matches(query, empty))
@@ -2032,7 +2047,7 @@ class EditorPage(QWidget):
         where, where_en = (f" em {chip}", f" in {chip}") if self.filter != "all" else ("", "")
         msg = ""
         if hidden and (query or not items):          # the filter hid what was asked for
-            free = fmt(max(0.0, self.dsp_limit - base))
+            free = fmt(max(0.0, self.limit_with(others) - base))
             msg = t(f"{hidden} efeito(s){where} não cabem no DSP que sobra (livre: {free}). "
                     "Desligue “Só os disponíveis” para ver todos.",
                     f"{hidden} effect(s){where_en} do not fit the DSP left (free: {free}). "
@@ -2042,7 +2057,7 @@ class EditorPage(QWidget):
         self.fx_none.setText(msg)
         self.fx_none.setVisible(bool(msg))
         for e in [empty] + items if show_empty else items:
-            over = not e.empty and base + e.budget > self.dsp_limit
+            over = not e.empty and base + e.budget > lim(e)
             cost = "" if e.empty else fmt(e.cost)
             tag = "  · PedalForge" if e.custom else ""
             it = QListWidgetItem(f"{e.name}{tag}")
@@ -2054,7 +2069,7 @@ class EditorPage(QWidget):
             it.setToolTip(t(f"{e.cat_label} · custo {cost or '0'}", f"{e.cat_label} · cost {cost or '0'}")
                           + (t(" · Z-Pedal: fica no slot 9, que tem DSP próprio",
                                " · Z-Pedal: goes in slot 9, which has DSP of its own") if e.zpedal and not e.empty else "")
-                          + (t(f" · não cabe: passaria do limite de DSP em {fmt(base + e.budget - self.dsp_limit)}", f" · does not fit: it would go past the DSP limit by {fmt(base + e.budget - self.dsp_limit)}")
+                          + (t(f" · não cabe: passaria do limite de DSP em {fmt(base + e.budget - lim(e))}", f" · does not fit: it would go past the DSP limit by {fmt(base + e.budget - lim(e))}")
                              if over else ""))
             if e.id == cur.effect:
                 it.setBackground(QColor(theme.ACCENT_BG))

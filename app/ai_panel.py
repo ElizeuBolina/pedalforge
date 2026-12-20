@@ -394,7 +394,8 @@ class AiPanel(QFrame):
         checked, p = self.versions[k]
         if self.vgroup.button(k):
             self.vgroup.button(k).setChecked(True)
-        self.title.setText(f"{p.name} · DSP {num(checked.dsp, 1)} / {num(self.ctx.dsp_limit if self.ctx else 0, 0)}")
+        lim = self.ctx.limit_for(e for e, _, _ in checked.slots) if self.ctx else 0
+        self.title.setText(f"{p.name} · DSP {num(checked.dsp, 1)} / {num(lim, 0)}")
         self.summary.setText(checked.summary)
         self.why.setText("\n".join("• " + w for w in checked.why))
         self.warn.setText("\n".join("⚠ " + w for w in checked.warnings))
