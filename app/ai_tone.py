@@ -83,7 +83,7 @@ class Context:
     """What the assistant may use: the editor's catalogue, layout and limits."""
     spec: patch.Spec
     cat: dict                     # {id: effects.Effect} as the editor has it (editor.catalogue)
-    dsp_limit: float
+    dsp_limit: float              # without the NAM in the patch (limit_for)
     hosts: dict = field(default_factory=dict)    # settings.hosts: {id: (kind, IR names or None)}
     nam_name: str = ""            # the NAM capture's name, when known
     ir_files: dict = field(default_factory=dict)  # {effect ID: [IR file names]} when known (settings.rig)
@@ -92,6 +92,15 @@ class Context:
     # captures and IRs downloaded from TONE3000 that are on the PC, not on the pedal (Baixados):
     # [{"file": file name, "kind": "nam" | "ir", "title": the tone's title, "gear": amp / amp-cab / cab / pedal...}]
     downloads: list = field(default_factory=list)
+
+    def limit_for(self, fx):
+        """The DSP limit of a patch with these effects.Effect: on the G5, effects.G5_NAM_LIMIT with the NAM."""
+        if self.g5 and any(effects.is_nam(e) for e in fx):
+            return min(self.dsp_limit, effects.G5_NAM_LIMIT)
+        return self.dsp_limit
+
+    def nam_ids(self):
+        return [i for i, e in self.cat.items() if effects.is_nam(e)]
 
     @property
     def has_nam(self):
@@ -370,7 +379,9 @@ def user_message(ctx, setup, request, lang="pt", current=None):
     """The request's variable part: limits, gear, what the player wants (and the patch to start from)."""
     language = "Brazilian Portuguese" if lang == "pt" else "English"
     parts = [f"Language for 'why' and 'summary': {language}.",
-             f"DSP limit for the slots: {ctx.dsp_limit:g}.",
+             f"DSP limit for the slots: {ctx.dsp_limit:g}"
+             + (f" (with the NAM in the patch: {effects.G5_NAM_LIMIT:g}; past that the NAM crackles)." if ctx.g5 and ctx.nam_ids()
+                else "."),
              "PLAYER'S GEAR", setup.text(), "",
              "REQUEST", request.strip()]
     dl = downloads_text(ctx)
@@ -538,8 +549,10 @@ def check(answer, ctx, setup=None):
     if ctx.g5 and answer.get("zpedal"):
         out.zpedal = one(answer["zpedal"], "zpedal", pedal_fx, chain_fx)
     out.dsp = round(sum(e.budget for e, _, _ in out.slots), 2)
-    if out.dsp > ctx.dsp_limit + 1e-6:
-        out.errors.append(f"DSP sum {out.dsp:g} is over the limit {ctx.dsp_limit:g}: use lighter effects or fewer")
+    limit = ctx.limit_for(e for e, _, _ in out.slots)
+    if out.dsp > limit + 1e-6:
+        out.errors.append(f"DSP sum {out.dsp:g} is over the limit {limit:g}"
+                          + (" with the NAM" if limit < ctx.dsp_limit else "") + ": use lighter effects or fewer")
     _check_cabinets(out, ctx, setup)
     _tidy_tip(out, ctx)
     if setup is not None and setup.output == "amp_input":

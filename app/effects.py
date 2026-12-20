@@ -29,6 +29,14 @@ DSP_WARN = 180.0                 # amber from here, red from DSP_BAD (Configura√
 DSP_BAD = 200.0
 G5_DSP_TESTED = 780.88           # the G5 ran its 8 heaviest amps (8 x 97.61) at once, every one heard in the sound and
                                  # no dropouts (24c loop, 06/12/2026): no limit found, so this is all 8 slots can sum
+G5_NAM_LIMIT = 242.1             # a G5 patch with the NAM (182) in it: T Scream + NAM + AnalogDly + Arena (242.08)
+                                 # played clean, with HD Reverb instead (250.94) it crackled, and 306 showed
+                                 # "DSP Full!" (G5 1.20, Full option, 14/12/2026): the other effects get ~60
+
+
+def is_nam(e):
+    """True for the NAM entry of a PedalForge image (with_nam), on any host."""
+    return e is not None and e.custom and e.name == "NAM"
 
 CATS = {
     "dyn": (t("Din√¢mica", "Dynamics"), "#5b6270"), "flt": (t("Filtro", "Filter"), "#7d8a2a"), "drv": ("Drive", "#c7781e"),
