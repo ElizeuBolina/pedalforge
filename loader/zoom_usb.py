@@ -276,10 +276,12 @@ def winmm_ports():
 COREMIDI_WAIT = 5.0                     # seconds a busy MIDI server gets (e.g. the app reopened at once)
 _rtmidi_lock = threading.Lock()
 _coremidi_ok = False
+_main_client = None                     # the CoreMIDI client kept on the main thread (coremidi_main_client)
 
 
-def _coremidi_client_status():
-    """OSStatus of a test MIDIClientCreate (0 = the MIDI server takes clients); the client is disposed."""
+def _coremidi_client(keep=False):
+    """(OSStatus, client) of a MIDIClientCreate (0 = the MIDI server takes clients); the client is disposed
+    unless `keep`."""
     cm = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreMIDI.framework/CoreMIDI")
     cf = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
     cf.CFStringCreateWithCString.restype = ctypes.c_void_p
@@ -293,11 +295,36 @@ def _coremidi_client_status():
     client = ctypes.c_uint32()
     try:
         status = cm.MIDIClientCreate(name, None, None, ctypes.byref(client))
-        if status == 0:
+        if status == 0 and not keep:
             cm.MIDIClientDispose(client)
-        return status
+        return status, client.value
     finally:
         cf.CFRelease(name)
+
+
+def _coremidi_client_status():
+    return _coremidi_client()[0]
+
+
+def coremidi_main_client(wait=COREMIDI_WAIT, create=None):
+    """macOS, called by the app on its main thread before any MIDI: makes the process's first CoreMIDI client
+    there and keeps it. CoreMIDI updates a process's list of devices through the run loop of the thread that
+    made its first client; made by RtMidi in a background thread (the live connection's), that thread has no
+    run loop and a pedal plugged in after the app opened never shows up. Qt's event loop runs the main thread's.
+    A busy MIDI server is tried again until `wait` runs out. Returns the OSStatus (0 = kept)."""
+    global _main_client, _coremidi_ok
+    if sys.platform != "darwin" or _main_client is not None:
+        return 0
+    create = create or (lambda: _coremidi_client(keep=True))
+    end = time.monotonic() + wait
+    while True:
+        err, client = create()
+        if err == 0:
+            _main_client, _coremidi_ok = client, True
+            return 0
+        if time.monotonic() >= end:
+            return err
+        time.sleep(0.25)
 
 
 def _rtmidi_ready(status=None, wait=COREMIDI_WAIT):

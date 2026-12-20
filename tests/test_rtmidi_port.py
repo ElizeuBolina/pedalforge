@@ -143,10 +143,12 @@ class CoreMidiReadyTest(unittest.TestCase):
 
     def setUp(self):
         self.ok, zoom_usb._coremidi_ok = zoom_usb._coremidi_ok, False
+        self.client, zoom_usb._main_client = zoom_usb._main_client, None
         self.sleep, zoom_usb.time.sleep = zoom_usb.time.sleep, lambda s: None
 
     def tearDown(self):
         zoom_usb._coremidi_ok = self.ok
+        zoom_usb._main_client = self.client
         zoom_usb.time.sleep = self.sleep
 
     def test_busy_then_ready(self):
@@ -164,6 +166,19 @@ class CoreMidiReadyTest(unittest.TestCase):
 
     def test_real_coremidi(self):
         self.assertEqual(zoom_usb._coremidi_client_status(), 0)
+
+    def test_main_client_kept(self):
+        """The app's main-thread client: kept once (so CoreMIDI's device list follows a pedal plugged in
+        later), retried while the server is busy, and it marks CoreMIDI as ready for RtMidi."""
+        answers = iter([(-10844, 0), (0, 1234)])
+        self.assertEqual(zoom_usb.coremidi_main_client(create=lambda: next(answers)), 0)
+        self.assertEqual((zoom_usb._main_client, zoom_usb._coremidi_ok), (1234, True))
+        self.assertEqual(zoom_usb.coremidi_main_client(create=lambda: self.fail("made twice")), 0)
+
+    def test_main_client_server_never_ready(self):
+        self.assertEqual(zoom_usb.coremidi_main_client(wait=0, create=lambda: (-10844, 0)), -10844)
+        self.assertIsNone(zoom_usb._main_client)
+        self.assertFalse(zoom_usb._coremidi_ok)
 
 
 if __name__ == "__main__":

@@ -25,6 +25,10 @@ def main():
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PedalForge.App")
     app = QApplication(sys.argv)
+    i18n.install_qt_translation(app)      # Qt's standard buttons and the macOS app menu in the app's language
+    if sys.platform == "darwin":          # the first CoreMIDI client on this thread: a pedal plugged in later shows up
+        import zoom_usb                   # loader/ (on sys.path through i18n)
+        zoom_usb.coremidi_main_client()
     app.setApplicationName("PedalForge")
     app.setWindowIcon(QIcon(str(ICON)))
     app.setStyle("Fusion")
