@@ -1268,9 +1268,9 @@ class FirmwarePage(QWidget):
             b.setVisible(key in options)
         if g5:
             self.nam_opt_btns["full"].setText(
-                t("Completa · taxa cheia\nSom fiel da captura (44,1 kHz). Na G5 sobra DSP: testado com 7 amps pesados "
-                  "nos outros slots, sem estalo.", "Full · full rate\nThe capture's own sound (44.1 kHz). The G5 has DSP "
-                  "to spare: tried with 7 heavy amps in the other slots, no crackle."))
+                t("Completa · taxa cheia\nSom fiel da captura (44,1 kHz). Na G5 sobram cerca de 60 de DSP para os "
+                  "outros efeitos do patch; acima disso pode estalar.", "Full · full rate\nThe capture's own sound (44.1 kHz). "
+                  "On the G5 about 60 of DSP is left for the patch's other effects; past that it may crackle."))
         else:
             for key, b in self.nam_opt_btns.items():
                 b.setText(g3_nam_option_text(key, bool(self.win.cfg.get("g3_boost"))))
