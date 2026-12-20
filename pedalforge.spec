@@ -59,11 +59,12 @@ QT_UNUSED = ("opengl32sw.dll", "Qt6Quick", "Qt6Qml", "Qt6Pdf", "Qt6Network", "Qt
              "plugins/networkinformation", "plugins/tls")
 if MACOS:                                                   # the same modules as frameworks
     QT_UNUSED += ("QtQuick", "QtQml", "QtPdf", "QtNetwork", "QtVirtualKeyboard")
+QT_KEEP = ("translations/qtbase_pt_BR.qm",)                 # Qt's buttons in Portuguese (app/i18n.py)
 
 
 def used(entry):
     dest = entry[0].replace(chr(92), "/")
-    return not any(x in dest for x in QT_UNUSED)
+    return dest.endswith(QT_KEEP) or not any(x in dest for x in QT_UNUSED)
 
 
 a.binaries = [b for b in a.binaries if used(b)]
