@@ -83,7 +83,21 @@ just stay within the G3's limit.
    the table's units) by `31` and by `28`, all on, and played them. In a loop through a Studio 24c
    (riff in, G5 USB audio out) each amp added changed the sound by 2 to 34 dB against 0.1 to 0.25 dB
    between two takes of the same patch, and there were no more dropouts than with no effect. So the
-   editor lets slots 0..7 sum up to 780.88, all they can.
+   editor lets slots 0..7 sum up to 780.88, all they can, unless the patch has the NAM (7a).
+7a. **DSP with the NAM** (measured by thgoas on a G5, firmware 1.20, 2026-12-14; PR #35): Full NAM
+   (182) on Z-Organ's entry, effects set on the pedal itself.
+
+   | Patch | Declared sum | Result |
+   |---|---|---|
+   | NAM + AnalogDly + Air | 202.91 | clean |
+   | T Scream + NAM + AnalogDly + Arena | 242.08 | clean |
+   | T Scream + NAM + AnalogDly + HD Reverb | 250.94 | crackles (the pedal accepted it) |
+   | ZNR, M Comp, Delay, AutoWah, M-Filter, BendCho, NAM, Arena | 306 | "DSP Full!", the NAM shows THRU |
+
+   So the editor's limit with the NAM is 242.1 (`effects.G5_NAM_LIMIT`), about 60 for the other effects.
+   It is a safe value, not an exact one: declared costs are not real cycles, and HD Reverb also weighed
+   more than its cost in the G3 tests. An earlier test (2026-12-07) played the NAM with 7 heavy amps and no
+   dropouts, but the patch was loaded over MIDI, where the pedal may not check the sum.
 7b. In the Z-Pedal effects the knobs named PDL_L, PDL_R and PDL_V (the pedal's travel) ignore `31`;
    every other knob, Level included, takes it (Echo-Z, HotSpice, FLNG&DLY, VolBoostZ). Of the
    effects the G5 offers, only Z-Pedal ones have 9 knobs, so knob 9 is always one of these: the

@@ -730,7 +730,7 @@ def nam_max_irs(pedal_id):
 
 
 def nam_options(pedal_id):
-    """The NAM options on that pedal: the G5 plays the full rate with room to spare, so only "full"."""
+    """The NAM options on that pedal: the G5 plays the full rate, so only "full"."""
     return ("full",) if pedal_id == "g5" else ("full", "eco")
 
 
