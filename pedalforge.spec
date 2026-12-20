@@ -92,7 +92,10 @@ if MACOS:
     app = BUNDLE(coll, name="PedalForge.app", icon=mac_icon(), bundle_identifier="io.github.pedalforge",
                  version=VERSION, info_plist={"CFBundleDisplayName": "PedalForge",
                                               "CFBundleVersion": VERSION,
-                                              "NSHighResolutionCapable": True})
+                                              "NSHighResolutionCapable": True,
+                                              # macOS's own menu items (Services, Hide Others...) in the
+                                              # user's language, not only the bundle's English
+                                              "CFBundleAllowMixedLocalizations": True})
 else:
     icon = str(ROOT / "loader" / "icon.ico")                # made by loader/make_icon.py
     exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="PedalForge", console=False, icon=icon)
