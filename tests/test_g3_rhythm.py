@@ -46,6 +46,19 @@ class TestRhythm(unittest.TestCase):
         with self.assertRaises(ValueError):
             rh.changes(Fake(bad))
 
+    def test_defaults_off(self):
+        """Both G3 options start off: in the app's settings and in core's generate / generate_nam."""
+        import inspect
+        sys.path.insert(0, str(ROOT / "app"))
+        import core
+        import settings
+        self.assertIs(settings.DEFAULTS["g3_tuner"], False)
+        self.assertIs(settings.DEFAULTS["g3_no_rhythm"], False)
+        for fn in (core.generate, core.generate_nam):
+            params = inspect.signature(fn).parameters
+            self.assertIs(params["tuner"].default, False)
+            self.assertIs(params["rhythm"].default, False)
+
     @unittest.skipUnless(os.environ.get("G3_UPDATER"), "needs G3_UPDATER (the official 2.10 updater)")
     def test_firmware(self):
         import core
