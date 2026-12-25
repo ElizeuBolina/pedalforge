@@ -647,15 +647,38 @@ class CabRow(QFrame):
 HOST_NAMES = ((9, "Bomber"), (2, "Z-Organ"), (11, "MonoSynth"))    # effects g5_image.py may replace
 
 
+def effect_names(pedal_id):
+    """{ID: name} of the pedal's original effects (the effects map), {} if unknown."""
+    from . import effects
+    try:
+        return {i: e.name for i, e in effects.load(pedal=pedal_id).items()}
+    except Exception:                                            # noqa: BLE001
+        return {}
+
+
+def library_items(cfg, base):
+    """The library pedals set for the next G3 image: [(manifest, path, host ID)] (missing files left out)."""
+    import pedal_pkg
+    have = {m["id"]: (m, p) for m, p in pedal_pkg.listing(base)}
+    out = []
+    for it in cfg.get("library_g3") or []:
+        if isinstance(it, dict) and it.get("id") in have:
+            m, p = have[it["id"]]
+            out.append((m, p, int(it.get("host", -1))))
+    return out
+
+
 def replaced_effects(pedal_id, hosts):
     """[(original effect, what takes its place)] for an image's hosts ({effect ID: (kind, irs)}). A G3 NAM
     image also empties Z-Organ and M-Filter (their code areas hold the weights)."""
     names = {**dict(HOST_NAMES), 0: "M-Filter"}
     empty = core.empty_names()
     out = []
-    for eid, (kind, _) in sorted((hosts or {}).items(), key=lambda kv: (kv[0] != 9, kv[0])):
-        what = "NAM" if kind.startswith("nam") else "CabIR" if kind == "cabir" else empty[0]
-        out.append((names.get(eid, f"ID {eid}"), what))
+    lib_names = effect_names(pedal_id)
+    for eid, (kind, irs) in sorted((hosts or {}).items(), key=lambda kv: (kv[0] != 9, kv[0])):
+        what = "NAM" if kind.startswith("nam") else "CabIR" if kind == "cabir" else \
+            (irs[0] if irs else "?") if kind == "pedal" else empty[0]
+        out.append((names.get(eid) or lib_names.get(eid, f"ID {eid}"), what))
     if pedal_id == "g3" and any(k.startswith("nam") for k, _ in (hosts or {}).values()):
         out += [("Z-Organ", empty[0]), ("M-Filter", empty[1])]
     return out
@@ -814,6 +837,9 @@ class FirmwarePage(QWidget):
                 parts.append(f"<b>NAM</b>{cap} ({opt}{nir}) {where}")
             elif kind == "cabir":
                 parts.append(f"<b>CabIR</b> ({n} IRs) {where}" if n else f"<b>CabIR</b> {where}")
+            elif kind == "pedal" and irs:
+                orig = effect_names(p.id).get(eid, f"ID {eid}")
+                parts.append(t(f"<b>{irs[0]}</b> (Biblioteca) no lugar do {orig}", f"<b>{irs[0]}</b> (Library) in place of the {orig}"))
         on = self._pedal_parts()
         if "cabs" in on:
             k = len(self._flashed_project(p).cabs)
@@ -2181,6 +2207,13 @@ class FirmwarePage(QWidget):
         return self.model().space([ir.taps for ir in self.project.irs], art,
                                   core.cabir_limit(self.pedal.id, bool(self.win.cfg.get("g3_no_rhythm"))))
 
+    def _library(self):
+        """Library pedals set for the next image (Biblioteca page): [(manifest, path, host ID)]."""
+        try:
+            return library_items(self.win.cfg, settings.DIR)
+        except Exception:                                        # noqa: BLE001
+            return []
+
     def _summary_text(self):
         if self.mode == "nam":
             n = len(self.nam.irs)
@@ -2197,6 +2230,10 @@ class FirmwarePage(QWidget):
             parts.append(t(f"CabIR com {len(self.project.irs)} IR(s)", f"CabIR with {len(self.project.irs)} IR(s)"))
         if self.project.cabs:
             parts.append("CAB " + ", ".join(str(n) for n in sorted(self.project.cabs)) + " trocado(s)")
+        if self.pedal.id == "g3":
+            names = effect_names("g3")
+            for m, _, host in self._library():
+                parts.append(t(f"{m['name']} no lugar do {names.get(host, host)}", f"{m['name']} in place of the {names.get(host, host)}"))
         return t("Vai na imagem: ", "Goes in the image: ") + (" + ".join(parts) if parts else t("nada ainda (adicione IRs ou troque um CAB)", "nothing yet (add IRs or swap a CAB)"))
 
     def _label_error(self):
@@ -2231,8 +2268,12 @@ class FirmwarePage(QWidget):
                 return err
             missing = [Path(p).name for p in self.nam.irs if not Path(p).exists()]
             return t("IRs não encontrados: ", "IRs not found: ") + ", ".join(missing) if missing else None
-        if not self.project.irs and not self.project.cabs:
+        lib = self._library() if self.pedal.id == "g3" else []
+        if not self.project.irs and not self.project.cabs and not lib:
             return t("Adicione IRs ao CabIR ou troque um CAB.", "Add IRs to CabIR or swap a CAB.")
+        if any(h == 9 for _, _, h in lib) and self.project.irs:
+            return t("Um pedal da biblioteca está no lugar do Bomber, que é do CabIR: troque o lugar dele na Biblioteca.",
+                     "A library pedal is in the Bomber's place, which is CabIR's: change its place in the Library.")
         if self._space()["free"] < 0:
             return t("Os IRs não cabem: tire um IR ou use menos pontos.", "The IRs do not fit: remove an IR or use fewer taps.")
         return next((f"{ir.file_name()}: {e}" for ir in self.project.irs if (e := core.validate_lines(ir.lines))),
@@ -2646,8 +2687,17 @@ class FirmwarePage(QWidget):
             irs = [" ".join(x for x in ir.lines if x) for ir in project.irs]
             hosts = {9: (kind, irs)} if kind else None
             rig = {"ir_files": {"9": [ir.file_name() for ir in project.irs]}} if kind else None
+            lib = self._library() if self.pedal.id == "g3" else []
+            if lib:
+                from .effects import pedal_host_entry
+                hosts = dict(hosts or {})
+                for m, _, host in lib:
+                    hosts[host] = pedal_host_entry(m)
+                    self.log_write(t(f"pedal da biblioteca: {m['name']} (Biblioteca)", f"library pedal: {m['name']} (Library)"))
+                kind = kind or "pedal"
+            library = [(str(p), host) for _, p, host in lib]
             task.fn = lambda: core.generate(fw, project, out, fits=fits, log=task.message.emit, boost=boost,
-                                            tuner=tuner, rhythm=rhythm)
+                                            tuner=tuner, rhythm=rhythm, library=library)
         task.message.connect(self.log_write)
 
         def ok(path):
@@ -2886,8 +2936,15 @@ class FirmwarePage(QWidget):
                 after = " ".join(t("{what} fica no lugar do {name}.", "{what} takes the {name}'s place.").format(
                     what="NAM" if k.startswith("nam") else ("CabIR" if k == "cabir" else t("\"Vazio\"", "\"Empty\"")),
                     name=names.get(eid, f"ID {eid}")) for eid, (k, _) in sorted(self.built_hosts.items()))
+            pedals_in = [(eid, v[1][0]) for eid, v in (self.built_hosts or {}).items() if v[0] == "pedal" and v[1]]
+            if pedals_in and not self.flash_original:
+                names = effect_names(pedal.id)
+                lib_txt = " ".join(t(f"{p} fica no lugar do {names.get(e, e)}.", f"{p} takes the {names.get(e, e)}'s place.")
+                                   for e, p in pedals_in)
+                after = lib_txt if kind == "pedal" else f"{after} {lib_txt}"
             if self.flash_original:                              # the editor's catalogue and DSP costs follow it
                 settings.set_slot9(self.win.cfg, pedal.id, "bomber", [])
+                self.win.cfg.pop("hosts_g3", None)
             elif self.built_hosts:
                 settings.set_hosts(self.win.cfg, pedal.id, {k: (v[0], list(v[1]) if v[1] is not None else None)
                                                              for k, v in self.built_hosts.items()})

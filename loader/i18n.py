@@ -42,6 +42,16 @@ def t(s, **kw):
 
 
 EN = {
+    # --- library pedals (g3/library/build_pedal.py)
+    "pedais da biblioteca: só na G3 por enquanto": "library pedals: G3 only for now",
+    "os pedais da biblioteca não cabem: faltam {n} B de flash. Use menos IRs ou menos pedais.":
+        "the library pedals do not fit: {n} B of flash short. Use fewer IRs or fewer pedals.",
+    "os pedais da biblioteca não cabem: faltam {n} B de flash. Ligue \"ritmo sem bateria\" em Configurações ou use menos IRs.":
+        "the library pedals do not fit: {n} B of flash short. Turn on \"rhythm without drums\" in Settings or use fewer IRs.",
+    "dois itens no lugar do mesmo efeito (ID {id})": "two items in place of the same effect (ID {id})",
+    "pedal {file}: {err}": "pedal {file}: {err}",
+    "pedal {name} no lugar do {host}: {n} B (código e dados {code} B, tela {art} B)":
+        "pedal {name} in place of {host}: {n} B (code and data {code} B, screen {art} B)",
     # --- G5: NAM and CabIR in chosen effects
     "o CabIR junto com o NAM precisa de IRs (página CabIR)": "CabIR beside the NAM needs IRs (CabIR page)",
     "no maximo {n} IRs no CabIR junto com o NAM": "at most {n} IRs in CabIR beside the NAM",

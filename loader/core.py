@@ -33,7 +33,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-for _p in (HERE, ROOT / "g3", ROOT / "g3" / "cabir", ROOT / "g3" / "nam", ROOT / "editshare"):
+for _p in (HERE, ROOT / "g3", ROOT / "g3" / "cabir", ROOT / "g3" / "nam", ROOT / "g3" / "library", ROOT / "editshare"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 import pedals                                                   # noqa: E402
@@ -528,18 +528,22 @@ def _process_irs(project, model, art, log, limit=None):
 
 
 def generate(fw, project, output, model=None, fits=None, log=print, editshare=None, cabir_host=9, boost=False,
-             tuner=False, rhythm=False):
+             tuner=False, rhythm=False, library=None):
     """Generates <output>/bin_resource_mod.bin for fw.pedal. fits: {n_cab: fit_cab result} already
     computed (missing ones are computed here). editshare: an Edit&Share folder the user chose
     (else it is looked up). boost: G3 with the unlocked processing (372 MHz, g3_clock372.py).
     tuner: G3 with the steadier tuner (g3_tuner.py). rhythm: G3 without the rhythm's drum sounds,
-    metronome kept (g3_rhythm.py). Returns the path of the .bin."""
+    metronome kept (g3_rhythm.py). library: G3 pedals from the library, [(.pfpedal path, host effect ID)]
+    (g3/library/build_pedal.py). Returns the path of the .bin."""
     pedal = fw.pedal
     model = model or fw.model()
+    library = list(library or [])
+    if library and pedal.id != "g3":
+        raise ValueError(t("pedais da biblioteca: só na G3 por enquanto"))
     output = Path(output).resolve()
     if inside_app(output):
         raise ValueError(t("escolha uma pasta de saida fora da pasta do projeto PedalForge"))
-    if not project.irs and not project.cabs:
+    if not project.irs and not project.cabs and not library:
         raise ValueError(t("nada a fazer: adicione IRs ao CabIR ou troque algum CAB"))
     if len(project.irs) > model.nir_max:
         raise ValueError(t("no maximo {n} IRs no CabIR", n=model.nir_max))
@@ -570,6 +574,19 @@ def generate(fw, project, output, model=None, fits=None, log=print, editshare=No
         args += ["--cabir", str(tmp / "cabir_irs.json"), "--cabir-host", str(cabir_host), "--empty-name", empty_names()[0]]
         log(t("secao nova: {n} de {size} B ({free} B livres)", n=room["total"], size=model.sec_tam,
               free=room["free"]))
+    lib_cost = 0
+    if library:
+        lib_args, lib_cost = _library_args(fw, library, tmp, log, taken={9} if project.irs else set())
+        args = lib_args + args                                   # before CabIR's: the last section gets the padding
+        from build_cabir_section import SEC_SIZE
+        room = SEC_SIZE - sec_len - lib_cost
+        if rhythm:
+            import g3_rhythm as rh
+            room += rh.FREED
+        if room < 0:
+            raise ValueError(t("os pedais da biblioteca não cabem: faltam {n} B de flash. Use menos IRs ou menos pedais.", n=-room)
+                             if rhythm else t("os pedais da biblioteca não cabem: faltam {n} B de flash. Ligue \"ritmo sem "
+                                              "bateria\" em Configurações ou use menos IRs.", n=-room))
     fits = dict(fits or {})
     for n, swap in sorted(project.cabs.items()):
         adj = fits.get(n)
@@ -588,8 +605,8 @@ def generate(fw, project, output, model=None, fits=None, log=print, editshare=No
             args += ["--label", f"{n}={'/'.join(swap.label)}"]
     if (boost or tuner or rhythm) and pedal.id == "g3":
         from build_cabir_section import SEC_SIZE
-        args = _g3_extra_args(fw, SEC_SIZE - sec_len, tmp, log, boost=boost, tuner=tuner, rhythm=rhythm,
-                              has_section=bool(sec_len)) + args
+        args = _g3_extra_args(fw, SEC_SIZE - sec_len - lib_cost, tmp, log, boost=boost, tuner=tuner, rhythm=rhythm,
+                              has_section=bool(sec_len or library)) + args
     _run_builder(fw, output, args, log)
     project.save(output / "loader_project.json")
     if project.irs and cabir_host != 9:
@@ -597,6 +614,31 @@ def generate(fw, project, output, model=None, fits=None, log=print, editshare=No
     elif project.irs:
         editshare_files(pedal, project, output, log, editshare)
     return output / "bin_resource_mod.bin"
+
+
+def _library_args(fw, library, tmp, log, taken=()):
+    """Builder arguments for library pedals (g3/library/build_pedal.py), one new section each, packed
+    from build_pedal.LIB_LO. taken: effect IDs other parts of the image already replace.
+    Returns (args, flash bytes they take)."""
+    import build_pedal as bp
+    args, cost, addr, used = [], 0, bp.LIB_LO, set(taken)
+    for k, (path, host) in enumerate(library):
+        host = int(host)
+        if host in used:
+            raise ValueError(t("dois itens no lugar do mesmo efeito (ID {id})", id=host))
+        used.add(host)
+        try:
+            alts, sec, info = bp.build(fw.mem, path, host, addr, limit=bp.LIB_HI - addr)
+        except ValueError as e:
+            raise ValueError(t("pedal {file}: {err}", file=Path(path).name, err=e)) from None
+        (tmp / f"pedal{k}.json").write_text(json.dumps(alts, indent=1), encoding="utf-8")
+        (tmp / f"pedal{k}.bin").write_bytes(sec)
+        args += ["--changes", str(tmp / f"pedal{k}.json"), "--new-section", f"{addr:X}={tmp / f'pedal{k}.bin'}"]
+        cost += 12 + len(sec)
+        log(t("pedal {name} no lugar do {host}: {n} B (código e dados {code} B, tela {art} B)", name=info["name"],
+              host=info["host_name"], n=len(sec), code=info["code"], art=info["art"]))
+        addr = (addr + len(sec) + 255) & ~255
+    return args, cost
 
 
 def empty_names():

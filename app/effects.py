@@ -231,7 +231,27 @@ def catalogue_for_hosts(base, hosts, unknown_irs=10, g5=False):
             out = with_cabir(out, unknown_irs if not irs else len(irs), eid=eid)
         elif kind == "vazio":
             out[eid] = Effect(eid, t("Vazio", "Empty"), out[eid].cost, [], out[eid].cat, custom=True)
+        elif kind == "pedal" and irs:
+            out[eid] = Effect(eid, irs[0], out[2].cost if 2 in out else out[eid].cost, pedal_knobs(irs[1:]),
+                              out[eid].cat, custom=True)
     return out
+
+
+def pedal_knobs(specs):
+    """A library pedal's knobs as kept in settings.hosts: ["NAME:max:default", ...] -> [(name, max, default)]."""
+    out = []
+    for s in specs:
+        try:
+            name, mx, df = str(s).rsplit(":", 2)
+            out.append((name, int(mx), int(df)))
+        except ValueError:
+            continue
+    return out
+
+
+def pedal_host_entry(m):
+    """settings.hosts value for a library pedal (pedal_pkg manifest): ("pedal", [name, "NAME:max:default", ...])."""
+    return ("pedal", [str(m.get("short") or m["title"])[:7]] + [f"{k['name']}:{k['max']}:{k['default']}" for k in m["knobs"]])
 
 
 def ir_shown(slot9, irs, value):

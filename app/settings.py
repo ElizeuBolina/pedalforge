@@ -232,14 +232,27 @@ def hosts(cfg, pedal):
         if out:
             return out
     kind, irs = slot9(cfg, pedal)
-    return {} if kind == "bomber" else {9: (kind, irs)}
+    out = {} if kind == "bomber" else {9: (kind, irs)}
+    if pedal == "g3":                                  # library pedals flashed (g3/library/build_pedal.py)
+        for k, v in (cfg.get("hosts_g3") or {}).items():
+            try:
+                if v[0] == "pedal" and v[1]:
+                    out[int(k)] = ("pedal", [str(x) for x in v[1]])
+            except (TypeError, ValueError, IndexError):
+                continue
+    return out
 
 
 def set_hosts(cfg, pedal, found):
-    """found: {effect ID: (kind, irs)} of an image just flashed (G5 only; the G3 keeps ID 9)."""
+    """found: {effect ID: (kind, irs)} of an image just flashed. The G3 keeps ID 9 (slot9) and its
+    library pedals (hosts_g3); the G5 keeps all of them."""
     if pedal != "g5":
         kind, irs = found.get(9, ("bomber", []))
+        if kind == "pedal":
+            kind, irs = "bomber", []
         set_slot9(cfg, pedal, kind, irs)
+        if pedal == "g3":
+            cfg["hosts_g3"] = {str(k): ["pedal", list(v[1])] for k, v in found.items() if v[0] == "pedal" and v[1]}
         return
     nine = found.get(9)
     cfg["slot9_g5"], cfg["slot9_irs_g5"] = (nine[0], nine[1]) if nine and nine[0] != "vazio" else ("bomber", [])

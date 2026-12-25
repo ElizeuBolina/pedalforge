@@ -1,6 +1,7 @@
 """Biblioteca: the user's pedals as files (.pfpedal, loader/pedal_pkg.py). Import one, see its screen, knobs,
-size and credits, hear its demo, remove it. The pedals are kept in <settings dir>/biblioteca; nothing here
-writes to the pedal (putting a pedal in a firmware image is a later step)."""
+size and credits, hear its demo, remove it, and choose which Zoom effect it replaces in the next G3 image
+(settings "library_g3": [{"id", "host"}]; the Firmware page builds it with g3/library/build_pedal.py).
+Nothing here writes to the pedal."""
 import os
 import sys
 import tempfile
@@ -8,8 +9,8 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QScrollArea,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QHBoxLayout,
+                               QLabel, QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
 from .i18n import num, t
 from . import device, settings  # noqa: F401  (device puts loader/ on sys.path)
@@ -17,7 +18,9 @@ from . import device, settings  # noqa: F401  (device puts loader/ on sys.path)
 import pedal_pkg  # noqa: E402
 
 SECTION = 10952          # G3's new section without the rhythm option (core.py)
-RHYTHM_FREE = 87404      # what "rhythm without drums" frees
+RHYTHM_FREE = 87404      # what "rhythm without drums" frees (g3_rhythm.FREED)
+ART = 512                # the pedal's screen in the image, about
+SUGGESTED = (11, 3, 8, 14, 12, 13)   # MonoSynth, Slicer, BitCrush, WarpPhaser, SeqFilter, RndmFilter
 
 
 def label(text="", name=None, wrap=False):
@@ -35,6 +38,115 @@ def kb(n):
 def pedal_bytes(m):
     s = m.get("sizes") or {}
     return sum(int(s.get(k) or 0) for k in ("code", "const", "data")) or None
+
+
+def placed(cfg):
+    """{pedal id: host effect ID} set for the next G3 image."""
+    out = {}
+    for it in cfg.get("library_g3") or []:
+        if isinstance(it, dict) and it.get("id"):
+            out[it["id"]] = int(it.get("host", -1))
+    return out
+
+
+def set_placed(cfg, pid, host):
+    items = [it for it in (cfg.get("library_g3") or []) if isinstance(it, dict) and it.get("id") != pid]
+    if host is not None:
+        items.append({"id": pid, "host": int(host)})
+    cfg["library_g3"] = items
+
+
+class PlaceDialog(QDialog):
+    """Which Zoom effect the pedal replaces in the next G3 image."""
+
+    def __init__(self, page, m):
+        super().__init__(page)
+        self.page, self.m = page, m
+        win = page.win
+        self.setWindowTitle(t(f"Colocar {m['name']} na pedaleira", f"Put {m['name']} on the pedal"))
+        self.setMinimumWidth(560)
+        v = QVBoxLayout(self)
+        v.setSpacing(10)
+        v.addWidget(label(t("O pedal entra na próxima imagem da G3 no lugar de um efeito da Zoom. Esse efeito some da "
+                            "lista da pedaleira, e o pedal aparece com o nome dele. Patches que usavam o efeito passam a "
+                            "tocar o pedal. Nada é gravado agora: grave pela página Firmware.",
+                            "The pedal goes in the next G3 image in place of a Zoom effect. That effect leaves the pedal's "
+                            "list and the pedal shows up with its own name. Patches that used the effect play the pedal "
+                            "instead. Nothing is flashed now: flash from the Firmware page."), "muted", wrap=True))
+        v.addWidget(label(t("No lugar de:", "In place of:")))
+        self.combo = QComboBox()
+        v.addWidget(self.combo)
+        self.note = label("", "muted", wrap=True)
+        v.addWidget(self.note)
+        self.rhythm = QCheckBox(t("Ligar \"ritmo sem bateria\" (libera 85 KB; o metrônomo continua com o clique)",
+                                  "Turn on \"rhythm without drums\" (frees 85 KB; the metronome keeps its click)"))
+        v.addWidget(self.rhythm)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Ok).setText(t("Colocar", "Put it"))
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+        self.ok = bb.button(QDialogButtonBox.Ok)
+
+        fw = getattr(getattr(win, "firmware_page", None), "fw", None)
+        if fw is None or fw.pedal.id != "g3":
+            self.note.setText(t("Indique o updater oficial da G3 2.10 em Configurações primeiro.",
+                                "Point to the official G3 2.10 updater in Settings first."))
+            self.combo.setEnabled(False)
+            self.rhythm.hide()
+            self.ok.setEnabled(False)
+            return
+        import build_pedal as bp
+        from .firmware import effect_names
+        names = effect_names("g3")
+        h = bp.hosts(fw.mem)
+        fwp = win.firmware_page
+        taken = {9: "CabIR"} if fwp.project.irs else {}
+        for pid, host in placed(win.cfg).items():
+            if pid != m["id"]:
+                taken[host] = pid
+        current = placed(win.cfg).get(m["id"])
+        allowed = []
+        for eid in sorted(h, key=lambda i: (i not in SUGGESTED, SUGGESTED.index(i) if i in SUGGESTED else 0,
+                                            names.get(i, h[i]["name"]).lower())):
+            why = bp.host_problem(h, eid, len(m["knobs"]))
+            if why or eid in taken:
+                continue
+            allowed.append(eid)
+            tag = t("  (sugestão)", "  (suggested)") if eid in SUGGESTED else ""
+            self.combo.addItem(f"{names.get(eid, h[eid]['name'])}  ·  ID {eid}{tag}", eid)
+        if current in allowed:
+            self.combo.setCurrentIndex(allowed.index(current))
+
+        need = (pedal_bytes(m) or 0) + ART + 12
+        cabir = fwp._space()["total"] if fwp.project.irs else 0
+        others = sum((pedal_bytes(x) or 0) + ART + 12 for x, _, hh in fwp._library() if x["id"] != m["id"])
+        free_now = SECTION - cabir - others
+        on = bool(win.cfg.get("g3_no_rhythm"))
+        if on:
+            free_now += RHYTHM_FREE
+        self.needs_rhythm = not on and need > free_now
+        fits_with = need <= free_now + (0 if on else RHYTHM_FREE)
+        text = t(f"Ocupa cerca de {kb(need)}. Livre agora para pedais: {kb(max(0, free_now))}",
+                 f"Takes about {kb(need)}. Free for pedals now: {kb(max(0, free_now))}")
+        text += t(" (já sem a bateria do ritmo)." if on else " (com a bateria do ritmo).",
+                  " (rhythm drums already off)." if on else " (with the rhythm drums).")
+        if not fits_with:
+            text += t(" Não cabe nem sem a bateria: tire IRs do CabIR ou outros pedais.",
+                      " It does not fit even without the drums: remove CabIR IRs or other pedals.")
+        elif self.needs_rhythm:
+            text += t(" Para caber, é preciso tirar a bateria do ritmo.", " To fit, the rhythm drums must go.")
+        text += t(" O afinador melhorado e os 372 MHz também ocupam um pouco; a conta exata sai ao gerar a imagem.",
+                  " The improved tuner and 372 MHz also take a little; the exact count comes when the image is built.")
+        self.note.setText(text)
+        self.rhythm_offered = not on
+        self.rhythm.setVisible(not on)
+        self.rhythm.setChecked(self.needs_rhythm)
+        self.rhythm.toggled.connect(lambda c: self.ok.setEnabled(c or not self.needs_rhythm))
+        self.ok.setEnabled(bool(allowed) and fits_with)
+
+    def choice(self):
+        return self.combo.currentData(), getattr(self, "rhythm_offered", False) and self.rhythm.isChecked()
 
 
 class PedalCard(QFrame):
@@ -73,8 +185,22 @@ class PedalCard(QFrame):
             col.addWidget(label(t("Créditos: ", "Credits: ") + m["credits"], "muted", wrap=True))
         if m.get("license"):
             col.addWidget(label(t("Licença: ", "License: ") + m["license"], "muted", wrap=True))
+        host = placed(page.win.cfg).get(m["id"])
+        if host is not None:
+            from .firmware import effect_names
+            col.addWidget(label(t(f"Na próxima imagem: no lugar do {effect_names('g3').get(host, host)} (grave pela página Firmware)",
+                                  f"In the next image: in place of the {effect_names('g3').get(host, host)} (flash from the Firmware page)"),
+                                "ok", wrap=True))
         col.addStretch(1)
         btns = QHBoxLayout()
+        place = QPushButton(t("Colocar na pedaleira…", "Put on the pedal…") if host is None else t("Trocar o lugar…", "Change place…"))
+        place.setObjectName("primary" if host is None else "")
+        place.clicked.connect(self._place)
+        btns.addWidget(place)
+        if host is not None:
+            off = QPushButton(t("Tirar da próxima imagem", "Leave out of the next image"))
+            off.clicked.connect(self._unplace)
+            btns.addWidget(off)
         if "demo.wav" in files:
             b = QPushButton(t("Ouvir demo", "Play demo"))
             b.setToolTip(t("Sinal de teste sem o efeito e depois com ele, no simulador.",
@@ -93,6 +219,23 @@ class PedalCard(QFrame):
         col.addLayout(btns)
         row.addLayout(col, 1)
 
+    def _place(self):
+        d = PlaceDialog(self.page, self.m)
+        if d.exec() != QDialog.Accepted:
+            return
+        host, rhythm = d.choice()
+        if host is None:
+            return
+        cfg = self.page.win.cfg
+        set_placed(cfg, self.m["id"], host)
+        if rhythm:
+            cfg["g3_no_rhythm"] = True
+        self.page.saved()
+
+    def _unplace(self):
+        set_placed(self.page.win.cfg, self.m["id"], None)
+        self.page.saved()
+
     def _play(self, data):
         f = Path(tempfile.gettempdir()) / f"pedalforge_demo_{self.m['id']}.wav"
         f.write_bytes(data)
@@ -108,7 +251,8 @@ class PedalCard(QFrame):
                 != QMessageBox.Yes:
             return
         self.path.unlink(missing_ok=True)
-        self.page.refresh()
+        set_placed(self.page.win.cfg, self.m["id"], None)
+        self.page.saved()
 
 
 class LibraryPage(QWidget):
@@ -132,10 +276,12 @@ class LibraryPage(QWidget):
         top = QHBoxLayout()
         head = QVBoxLayout()
         head.addWidget(label(t("Biblioteca de pedais", "Pedal library"), "h1"))
-        head.addWidget(label(t("Pedais seus, em arquivos .pfpedal (código do efeito, tela, demo e créditos). "
-                               "Importar só guarda o arquivo neste computador: nada vai para a pedaleira.",
-                               "Your own pedals, as .pfpedal files (the effect's code, screen, demo and credits). "
-                               "Importing only keeps the file on this computer: nothing goes to the pedal."), "muted", wrap=True))
+        head.addWidget(label(t("Pedais seus, em arquivos .pfpedal (código do efeito, tela, demo e créditos). Importar só "
+                               "guarda o arquivo neste computador. \"Colocar na pedaleira\" escolhe o efeito da Zoom que ele "
+                               "substitui na próxima imagem; a gravação é na página Firmware.",
+                               "Your own pedals, as .pfpedal files (the effect's code, screen, demo and credits). Importing "
+                               "only keeps the file on this computer. \"Put on the pedal\" picks the Zoom effect it replaces "
+                               "in the next image; flashing is on the Firmware page."), "muted", wrap=True))
         top.addLayout(head, 1)
         imp = QPushButton(t("Importar pedal…", "Import pedal…"))
         imp.setObjectName("primary")
@@ -153,10 +299,23 @@ class LibraryPage(QWidget):
     def base(self):
         return settings.DIR
 
+    def showEvent(self, e):                                    # CabIR IRs or options may have changed elsewhere
+        super().showEvent(e)
+        self.refresh()
+
+    def saved(self):
+        settings.save(self.win.cfg)
+        self.refresh()
+        fwp = getattr(self.win, "firmware_page", None)
+        if fwp is not None:
+            fwp._update_all()
+
     def refresh(self):
         while self.list.count():
             w = self.list.takeAt(0).widget()
             if w:
+                w.hide()
+                w.setParent(None)
                 w.deleteLater()
         items = pedal_pkg.listing(self.base())
         for m, p in items:
@@ -169,10 +328,11 @@ class LibraryPage(QWidget):
                                    "No pedals yet. Use \"Import pedal…\" to bring in a .pfpedal file."))
         else:
             total = sum(pedal_bytes(m) or 0 for m, _ in items)
-            self.summary.setText(t(f"{len(items)} pedal(is), {kb(total)} se todos fossem para a pedaleira. "
-                                   f"Espaço na G3: {kb(SECTION)} na seção nova, mais {kb(RHYTHM_FREE)} com \"ritmo sem bateria\".",
-                                   f"{len(items)} pedal(s), {kb(total)} if all went to the pedal. "
-                                   f"Room on the G3: {kb(SECTION)} in the new section, {kb(RHYTHM_FREE)} more with \"rhythm without drums\"."))
+            n_on = len([1 for m, _ in items if m["id"] in placed(self.win.cfg)])
+            self.summary.setText(t(f"{len(items)} pedal(is), {n_on} na próxima imagem. Espaço na G3: {kb(SECTION)} para tudo "
+                                   f"(CabIR, afinador, 372 MHz e pedais), mais {kb(RHYTHM_FREE)} com \"ritmo sem bateria\".",
+                                   f"{len(items)} pedal(s), {n_on} in the next image. Room on the G3: {kb(SECTION)} for everything "
+                                   f"(CabIR, tuner, 372 MHz and pedals), {kb(RHYTHM_FREE)} more with \"rhythm without drums\"."))
 
     def import_dialog(self):
         path, _ = QFileDialog.getOpenFileName(self, t("Importar pedal", "Import pedal"), str(Path.home()),
