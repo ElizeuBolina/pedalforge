@@ -6,6 +6,9 @@ settings folder (settings.DIR) and are applied over the defaults, field by field
 name the pedal shows (Effect.name: "T Scream"), so one entry serves the G3 and the G5, and it also covers
 PedalForge's own effects (CabIR, NAM). A text can be a string or {"pt": ..., "en": ...}.
 
+The user's pedals (Biblioteca, .pfpedal) bring their own texts in pedal.json "info" (loader/pedal_pkg.py): they are
+the defaults of the effect with the pedal's short name.
+
 The type is one of effects.CATS (without "thru"). When it is set it replaces the effect's category in the
 editor's catalogue (colour, filter chips and search), see apply()."""
 import json
@@ -20,6 +23,50 @@ TYPES = [c for c in effects.CATS if c != "thru"]
 
 _defaults = None
 _user = None
+_packages = None
+
+# a pedal's free-text "category" -> a type, when its info has none
+CATEGORY_WORDS = (("amp", "amp"), ("cab", "cab"), ("drive", "drv"), ("fuzz", "drv"), ("dist", "drv"),
+                  ("boost", "drv"), ("comp", "dyn"), ("gate", "dyn"), ("limit", "dyn"), ("delay", "dly"),
+                  ("echo", "dly"), ("reverb", "rev"), ("verb", "rev"), ("wah", "flt"), ("filter", "flt"),
+                  ("eq", "flt"), ("chorus", "mod"), ("flang", "mod"), ("phas", "mod"), ("trem", "mod"),
+                  ("vibr", "mod"), ("pitch", "mod"), ("octav", "mod"))
+
+
+def short_name(m):
+    """The name a library pedal shows on the pedal (app/effects.py pedal_host_entry)."""
+    return str(m.get("short") or m.get("title") or "")[:7]
+
+
+def package_type(m):
+    typ = (m.get("info") or {}).get("type")
+    if typ in TYPES:
+        return typ
+    cat = str(m.get("category") or "").lower()
+    return next((v for k, v in CATEGORY_WORDS if k in cat), "flt")
+
+
+def packages():
+    """{short name: manifest} of the library's pedals (read once; reload() reads again)."""
+    global _packages
+    if _packages is None:
+        _packages = {}
+        try:
+            import pedal_pkg
+            for m, _p in pedal_pkg.listing(settings.DIR):
+                _packages.setdefault(short_name(m), m)
+        except Exception:                                    # noqa: BLE001 - no library yet
+            pass
+    return _packages
+
+
+def package_entry(m):
+    """A pedal's "info" as an effect_info.json entry (name falls back to the manifest's name)."""
+    info = dict(m.get("info") or {})
+    info.setdefault("name", m.get("name") or "")
+    info.setdefault("desc", "")
+    info["type"] = package_type(m)
+    return info
 
 
 def user_file():
@@ -60,8 +107,8 @@ def user():
 
 def reload():
     """Forgets what was read (tests, or after the file changed outside the app)."""
-    global _defaults, _user
-    _defaults = _user = None
+    global _defaults, _user, _packages
+    _defaults = _user = _packages = None
 
 
 @dataclass
@@ -83,9 +130,12 @@ def default_info(e):
     """The shipped info of effect e (an effects.Effect), without the user's changes."""
     d = defaults()
     own = d["effects"].get(e.name) or {}
+    if not own and e.custom and e.name in packages():
+        own = package_entry(packages()[e.name])
     knobs = {}
+    generic = {k.lower(): v for k, v in d["params"].items()}     # a pedal's "LEVEL" finds "Level"
     for k, _mx, _df in e.params:
-        knobs[k] = text((own.get("params") or {}).get(k)) or text(d["params"].get(k))
+        knobs[k] = text((own.get("params") or {}).get(k)) or text(d["params"].get(k)) or text(generic.get(k.lower()))
     typ = own.get("type") if own.get("type") in TYPES else e.cat
     return Info(e.name, text(own.get("name")), typ, text(own.get("desc")), knobs)
 
@@ -158,11 +208,14 @@ def apply(catalogue):
     """The catalogue with the user's types: an effect whose type was changed gets it as its category
     (a copy of the Effect: the loaded catalogue is shared). Empty effects keep theirs."""
     mine = user()["effects"]
-    if not mine:
+    pk = packages()
+    if not mine and not pk:
         return catalogue
     out = dict(catalogue)
     for i, e in catalogue.items():
         typ = (mine.get(e.name) or {}).get("type") if editable(e) else None
+        if typ is None and e.custom and e.name in pk:
+            typ = package_type(pk[e.name])
         if typ in TYPES and typ != e.cat and not e.empty:
             out[i] = effects.Effect(e.id, e.name, e.cost, e.params, typ, e.custom, e.hidden, e.zpedal)
     return out

@@ -15,7 +15,10 @@ pedal.json:
     format 1; id (letters, digits, . _ -); name; title (the screen's, up to 66 px); subtitle; category;
     pedal "g3"; firmware "2.10"; entry (the p24 routine); sources [paths under src/]; defines ["NAME=value"];
     knobs [{name, max, default}] (up to 8, raw values as the pedal stores them); sizes {code, const, data}
-    (bytes, from the TI build, or null); credits; license.
+    (bytes, from the TI build, or null); credits; license;
+    info (optional): what the effect is, for the Efeitos page and the editor's tips:
+        {"name": full name, "type": amp|drv|dyn|flt|mod|dly|rev|cab, "desc": description,
+         "params": {KNOB NAME: what it does}}; each text a string or {"pt": ..., "en": ...}.
 
 Usage:
     python pedal_pkg.py pack FOLDER OUT.pfpedal [--demo] [--screen] [--sizes]   (FOLDER has pedal.json and src/)
@@ -87,10 +90,47 @@ def validate(m, names):
             raise PedalError(f"invalid knob: {k}")
         out.append(dict(name=name, max=mx, default=df))
     m = dict(m, knobs=out)
+    if "info" in m:
+        m["info"] = _info(m["info"], {k["name"] for k in out})
     for d in m.get("defines", []):
         if not re.match(r"^[A-Za-z_]\w*(=[\w.+\-x]*)?$", str(d)):
             raise PedalError(f"invalid define: {d!r}")
     return m
+
+
+INFO_TYPES = ("amp", "drv", "dyn", "flt", "mod", "dly", "rev", "cab")
+
+
+def _text(v, limit=2000):
+    if isinstance(v, str):
+        return v[:limit]
+    if isinstance(v, dict):
+        out = {k: str(v[k])[:limit] for k in ("pt", "en") if isinstance(v.get(k), str)}
+        if out:
+            return out
+    raise PedalError(f"info: invalid text {v!r}")
+
+
+def _info(info, knob_names):
+    """The manifest's "info", checked: only known keys, texts, the knobs it describes must exist."""
+    if not isinstance(info, dict):
+        raise PedalError("pedal.json: 'info' must be an object")
+    out = {}
+    for k in ("name", "desc"):
+        if k in info:
+            out[k] = _text(info[k], 200 if k == "name" else 2000)
+    if "type" in info:
+        if info["type"] not in INFO_TYPES:
+            raise PedalError(f"info: type must be one of {', '.join(INFO_TYPES)}")
+        out["type"] = info["type"]
+    params = info.get("params") or {}
+    if not isinstance(params, dict):
+        raise PedalError("info: 'params' must be an object")
+    for k, v in params.items():
+        if k not in knob_names:
+            raise PedalError(f"info: knob '{k}' is not in 'knobs'")
+        out.setdefault("params", {})[k] = _text(v, 500)
+    return out
 
 
 def read(path):

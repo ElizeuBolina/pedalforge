@@ -2205,7 +2205,35 @@ class FirmwarePage(QWidget):
     def _space(self):
         art = len(self.fw.art()) if self.fw is not None and self.fw._art is not None else core.estimated_art(self.pedal)
         return self.model().space([ir.taps for ir in self.project.irs], art,
-                                  core.cabir_limit(self.pedal.id, bool(self.win.cfg.get("g3_no_rhythm"))))
+                                  core.cabir_limit(self.pedal.id, bool(self.win.cfg.get("g3_no_rhythm")),
+                                                   self.freed_by_disabled()))
+
+    def removed_effects(self, mode=None):
+        """G3 stock effects the next image removes (Efeitos page: cfg g3_disabled), without the ones
+        the image itself uses (CabIR / NAM hosts; a library pedal's host loses its code too) and only
+        when it has a new section that takes their flash (core.generate)."""
+        if self.pedal.id != "g3":
+            return []
+        ids = [int(i) for i in self.win.cfg.get("g3_disabled") or []]
+        mode = mode or self.mode
+        lib = self._library()
+        if mode == "nam":
+            taken = core.disable_taken("g3", nam=True)
+        else:
+            if not (self.project.irs or lib or self.win.cfg.get("g3_tuner")):
+                return []
+            taken = core.disable_taken("g3", irs=bool(self.project.irs))
+        import g3_disable as gd
+        return sorted(i for i in set(ids) if i not in taken and i not in gd.NOT_DISABLED)
+
+    def freed_by_disabled(self, mode=None):
+        """Flash the removed effects give back to the new sections (0 before the updater is read)."""
+        if self.fw is None or self.pedal.id != "g3":
+            return 0
+        try:
+            return core.disabled_freed(self.fw, self.removed_effects(mode))
+        except Exception:                                       # noqa: BLE001 - sizes file / firmware off
+            return 0
 
     def _library(self):
         """Library pedals set for the next image (Biblioteca page): [(manifest, path, host ID)]."""
@@ -2679,9 +2707,12 @@ class FirmwarePage(QWidget):
             elif not g5 or nam.host != 9:
                 nam.with_cabir = False
             nam_json = nam.to_json()
+            removed = self.removed_effects("nam") if not g5 else []
+            for eid in removed:
+                hosts[eid] = ("off", None)
             task.fn = lambda: core.generate_nam(fw, nam, out, pool=fitpool.get(), cache_dir=fitpool.CACHE_DIR,
                                                 log=task.message.emit, cabir_irs=cabir_irs, boost=boost,
-                                                tuner=tuner, rhythm=rhythm)[0]
+                                                tuner=tuner, rhythm=rhythm, disabled=removed)[0]
         else:
             kind = "cabir" if project.irs else None
             irs = [" ".join(x for x in ir.lines if x) for ir in project.irs]
@@ -2696,8 +2727,14 @@ class FirmwarePage(QWidget):
                     self.log_write(t(f"pedal da biblioteca: {m['name']} (Biblioteca)", f"library pedal: {m['name']} (Library)"))
                 kind = kind or "pedal"
             library = [(str(p), host) for _, p, host in lib]
+            removed = self.removed_effects("cabir")
+            if removed:
+                hosts = dict(hosts or {})
+                for eid in removed:
+                    hosts.setdefault(eid, ("off", None))     # a library pedal's host stays the pedal
+                kind = kind or "off"
             task.fn = lambda: core.generate(fw, project, out, fits=fits, log=task.message.emit, boost=boost,
-                                            tuner=tuner, rhythm=rhythm, library=library)
+                                            tuner=tuner, rhythm=rhythm, library=library, disabled=removed)
         task.message.connect(self.log_write)
 
         def ok(path):

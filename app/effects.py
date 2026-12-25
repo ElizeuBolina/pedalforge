@@ -231,6 +231,8 @@ def catalogue_for_hosts(base, hosts, unknown_irs=10, g5=False):
             out = with_cabir(out, unknown_irs if not irs else len(irs), eid=eid)
         elif kind == "vazio":
             out[eid] = Effect(eid, t("Vazio", "Empty"), out[eid].cost, [], out[eid].cat, custom=True)
+        elif kind == "off":                     # removed from the image (Efeitos page): THRU's records, cost 0
+            out[eid] = Effect(eid, t("Vazio", "Empty"), 0.0, [], out[eid].cat, custom=True)
         elif kind == "pedal" and irs:
             out[eid] = Effect(eid, irs[0], out[2].cost if 2 in out else out[eid].cost, pedal_knobs(irs[1:]),
                               out[eid].cat, custom=True)

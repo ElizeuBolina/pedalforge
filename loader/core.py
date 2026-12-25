@@ -504,13 +504,64 @@ def knobs_for(n_irs, path=DEFAULT_KNOBS):
     return kn
 
 
-def cabir_limit(pedal_id, rhythm):
-    """Room of the CabIR section: larger on a G3 image without the rhythm's sounds (g3_rhythm.py),
-    whose flash goes to the new sections; None = the model's own."""
-    if pedal_id != "g3" or not rhythm:
+def cabir_limit(pedal_id, rhythm, freed=0):
+    """Room of the CabIR section: larger on a G3 image without the rhythm's sounds (g3_rhythm.py)
+    or with stock effects removed (freed: flash they give back, g3_disable.py), whose flash goes to
+    the new sections, up to its RAM window (g3_rhythm.CABIR_LIMIT); None = the model's own."""
+    if pedal_id != "g3" or not (rhythm or freed > 0):
         return None
     import g3_rhythm as rh
-    return rh.CABIR_LIMIT
+    from build_cabir_section import SEC_SIZE
+    return min(rh.CABIR_LIMIT, SEC_SIZE + freed + (rh.FREED if rhythm else 0))
+
+
+def disable_taken(pedal_id, irs=False, nam=False, library=()):
+    """G3 effect IDs other parts of the next image use, so they cannot be removed: CabIR's host
+    (Bomber, 9), NAM's (Bomber, and Z-Organ / M-Filter, whose code areas hold its weights), the
+    library pedals' hosts."""
+    if pedal_id != "g3":
+        return set()
+    taken = {int(h) for _, h in library}
+    if irs:
+        taken.add(9)
+    if nam:
+        taken |= {0, 2, 9}
+    return taken
+
+
+_freed_cache = {}
+
+
+def disabled_freed(fw, ids, taken=()):   # noqa: D401 - ids already filtered by the caller (library hosts count)
+    """Flash the G3 effects in ids give back when removed (those in taken are kept)."""
+    if fw is None or fw.pedal.id != "g3":
+        return 0
+    import g3_disable as gd
+    ids = tuple(sorted(int(i) for i in ids if int(i) not in taken and int(i) not in gd.NOT_DISABLED))
+    if ids not in _freed_cache:
+        _freed_cache[ids] = gd.freed_by(ids, fw.mem)
+    return _freed_cache[ids]
+
+
+def _disable_args(fw, disabled, tmp, log, taken=(), cut_only=()):
+    """Builder arguments that remove stock G3 effects (g3_disable.py): their records point at THRU's
+    and their own code and art leave the image. cut_only: library pedal hosts (their records become
+    the pedal's): only their code and art are cut. Returns (args, flash freed)."""
+    import g3_disable as gd
+    ids = sorted({int(i) for i in disabled} - gd.NOT_DISABLED)
+    kept = [i for i in ids if i in taken and i not in cut_only]
+    if kept:
+        log(t("efeitos mantidos (outra parte da imagem usa): {ids}", ids=", ".join(map(str, kept))))
+    ids = [i for i in ids if i not in taken or i in cut_only]
+    if not ids:
+        return [], 0
+    alts, cuts, freed, info = gd.plan(fw.mem, ids, name=empty_names()[0],
+                                      taken=set(taken) - set(cut_only), cut_only=set(cut_only))
+    (tmp / "disable.json").write_text(json.dumps(alts, indent=1), encoding="utf-8")
+    for i in info:
+        log(t("efeito {name} removido: {n} B de flash liberados", name=i["name"], n=i["freed"]))
+    log(t("{k} efeitos removidos: {n} B de flash liberados (EXPERIMENTAL)", k=len(info), n=freed))
+    return ["--changes", str(tmp / "disable.json")] + [f"--cut={a:X}-{b:X}" for a, b in cuts], freed
 
 
 def _process_irs(project, model, art, log, limit=None):
@@ -528,13 +579,14 @@ def _process_irs(project, model, art, log, limit=None):
 
 
 def generate(fw, project, output, model=None, fits=None, log=print, editshare=None, cabir_host=9, boost=False,
-             tuner=False, rhythm=False, library=None):
+             tuner=False, rhythm=False, library=None, disabled=()):
     """Generates <output>/bin_resource_mod.bin for fw.pedal. fits: {n_cab: fit_cab result} already
     computed (missing ones are computed here). editshare: an Edit&Share folder the user chose
     (else it is looked up). boost: G3 with the unlocked processing (372 MHz, g3_clock372.py).
     tuner: G3 with the steadier tuner (g3_tuner.py). rhythm: G3 without the rhythm's drum sounds,
     metronome kept (g3_rhythm.py). library: G3 pedals from the library, [(.pfpedal path, host effect ID)]
-    (g3/library/build_pedal.py). Returns the path of the .bin."""
+    (g3/library/build_pedal.py). disabled: G3 stock effect IDs to remove from the image
+    (g3_disable.py; needs a new section to take the flash they free). Returns the path of the .bin."""
     pedal = fw.pedal
     model = model or fw.model()
     library = list(library or [])
@@ -543,17 +595,25 @@ def generate(fw, project, output, model=None, fits=None, log=print, editshare=No
     output = Path(output).resolve()
     if inside_app(output):
         raise ValueError(t("escolha uma pasta de saida fora da pasta do projeto PedalForge"))
-    if not project.irs and not project.cabs and not library:
+    if not project.irs and not project.cabs and not library and not (disabled and tuner and pedal.id == "g3"):
         raise ValueError(t("nada a fazer: adicione IRs ao CabIR ou troque algum CAB"))
     if len(project.irs) > model.nir_max:
         raise ValueError(t("no maximo {n} IRs no CabIR", n=model.nir_max))
     args = []
     sec_len = 0                                                  # G3: bytes of the new section (CabIR)
     tmp = Path(tempfile.mkdtemp(prefix="pedalforge_loader_"))
+    dis_args, freed = [], 0
+    if disabled and pedal.id == "g3":
+        if project.irs or library or tuner:
+            dis_args, freed = _disable_args(fw, disabled, tmp, log,
+                                            disable_taken(pedal.id, irs=bool(project.irs), library=library),
+                                            cut_only={int(h) for _, h in library} - ({9} if project.irs else set()))
+        else:
+            log(t("efeitos desabilitados não removidos: a imagem não tem seção nova para usar o espaço"))
     if project.irs and pedal.id == "g3":
         from build_cabir_section import entry_changes
         art = fw.art()
-        proc, room = _process_irs(project, model, art, log, cabir_limit(pedal.id, rhythm))
+        proc, room = _process_irs(project, model, art, log, cabir_limit(pedal.id, rhythm, freed))
         sec = model.build_section(proc, art)
         if len(sec) != room["total"]:
             raise ValueError("section size differs from the computed one")
@@ -579,7 +639,7 @@ def generate(fw, project, output, model=None, fits=None, log=print, editshare=No
         lib_args, lib_cost = _library_args(fw, library, tmp, log, taken={9} if project.irs else set())
         args = lib_args + args                                   # before CabIR's: the last section gets the padding
         from build_cabir_section import SEC_SIZE
-        room = SEC_SIZE - sec_len - lib_cost
+        room = SEC_SIZE + freed - sec_len - lib_cost
         if rhythm:
             import g3_rhythm as rh
             room += rh.FREED
@@ -605,9 +665,9 @@ def generate(fw, project, output, model=None, fits=None, log=print, editshare=No
             args += ["--label", f"{n}={'/'.join(swap.label)}"]
     if (boost or tuner or rhythm) and pedal.id == "g3":
         from build_cabir_section import SEC_SIZE
-        args = _g3_extra_args(fw, SEC_SIZE - sec_len - lib_cost, tmp, log, boost=boost, tuner=tuner, rhythm=rhythm,
-                              has_section=bool(sec_len or library)) + args
-    _run_builder(fw, output, args, log)
+        args = _g3_extra_args(fw, SEC_SIZE + freed - sec_len - lib_cost, tmp, log, boost=boost, tuner=tuner,
+                              rhythm=rhythm, has_section=bool(sec_len or library)) + args
+    _run_builder(fw, output, args + dis_args, log)
     project.save(output / "loader_project.json")
     if project.irs and cabir_host != 9:
         log(t("Edit&Share: o CabIR no lugar de outro efeito que não o Bomber não tem arquivos para ele"))
@@ -876,7 +936,7 @@ def nam_space(n_irs):
 
 
 def generate_nam(fw, nam, output, pool=None, cache_dir=None, log=print, cabir_irs=None, boost=False, tuner=False,
-                 rhythm=False):
+                 rhythm=False, disabled=()):
     """Generates <output>/bin_resource_mod.bin with the NAM capture in place of the Bomber (G3 2.10),
     from the shipped template: no compiler. On the G5 the NAM goes in nam.host and, with
     nam.with_cabir, CabIR (cabir_irs: [IR], up to CABIR_WITH_NAM) in nam.cabir_host.
@@ -937,8 +997,12 @@ def generate_nam(fw, nam, output, pool=None, cache_dir=None, log=print, cabir_ir
     (tmp / "nam.json").write_text(json.dumps(alts, indent=1), encoding="utf-8")
     (tmp / "section.bin").write_bytes(sec)
     args = ["--changes", str(tmp / "nam.json"), "--new-section", f"{bn.SEC_LO:X}={tmp / 'section.bin'}"]
+    freed = 0
+    if disabled:
+        dis_args, freed = _disable_args(fw, disabled, tmp, log, disable_taken("g3", nam=True))
+        args += dis_args
     if boost or tuner or rhythm:
-        args = _g3_extra_args(fw, bn.SEC_SIZE - len(sec), tmp, log, boost=boost, tuner=tuner, nam_alts=alts,
+        args = _g3_extra_args(fw, bn.SEC_SIZE + freed - len(sec), tmp, log, boost=boost, tuner=tuner, nam_alts=alts,
                               rhythm=rhythm) + args
     _run_builder(fw, output, args, log)
     nam.save(output / "nam_project.json")

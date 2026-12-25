@@ -128,6 +128,8 @@ def main():
                     help="ADDRESS=file.bin: extra SectionLoad before JumpClose (FREE_RAM window)")
     ap.add_argument("--replace-section", action="append", default=[],
                     help="ADDRESS=file.bin: shorter data for the existing section at ADDRESS (section 17 only)")
+    ap.add_argument("--cut", action="append", default=[],
+                    help="LO-HI (hex): leaves this range of a loaded section out of the image (g3_disable.py)")
     ap.add_argument("--no-pad", action="store_true",
                     help="does not zero-pad the last new section up to the 0xF3000 end (NOT recommended)")
     ap.add_argument("--no-margin", action="store_true",
@@ -135,6 +137,8 @@ def main():
     a = ap.parse_args()
     if not a.cab and not a.label_cab15 and not a.label and not a.changes and not a.new_section:
         sys.exit("nothing to do: use --cab, --label-cab15, --label, --changes and/or --new-section")
+    if a.cut and not a.new_section:
+        sys.exit("--cut needs a --new-section (the image must still end at 0xF3000)")
     if a.replace_section and not a.new_section:
         sys.exit("--replace-section needs a --new-section (the image must still end at 0xF3000)")
     if a.new_section and a.exe:
@@ -302,6 +306,53 @@ def main():
     if replaced:
         m2 = Mem.from_ais(bytes(new))
 
+    cut = []
+    for spec in a.cut:                                          # ranges left out of the image (g3_disable.py)
+        lo, hi = (int(x, 16) for x in spec.split("-", 1))
+        cut.append((lo, hi))
+    cut.sort()
+    for (a0, b0), (a1, b1) in zip(cut, cut[1:]):
+        if a1 < b0:
+            sys.exit(f"--cut {a0:#x}-{b0:#x} and {a1:#x}-{b1:#x} overlap")
+    for lo, hi in cut:
+        if lo % 4 or hi % 4 or hi - lo < 16:
+            sys.exit(f"--cut {lo:#x}-{hi:#x}: multiples of 4, at least 16 B")
+        for p in patches:
+            if "addr" not in p:
+                continue
+            pa = int(p["addr"], 16)
+            pn = len(p.get("after", "")) // 2 or 220
+            if pa < hi and lo < pa + pn:
+                sys.exit(f"--cut {lo:#x}-{hi:#x}: overlaps a patch at {pa:#x}")
+        cur = Mem.from_ais(bytes(new))
+        idx = cur.section_of(lo)
+        if idx is None or cur.section_of(hi - 1) != idx:
+            sys.exit(f"--cut {lo:#x}-{hi:#x}: not inside one loaded section")
+        base, data = next((a0, d) for i, a0, d in cur.secs if i == idx)
+        fo = cur.file_off[idx]
+        if struct.unpack_from("<III", new, fo - 12) != (AIS_SECTION_LOAD, base, len(data)):
+            sys.exit(f"--cut {lo:#x}-{hi:#x}: SectionLoad header not found")
+        parts = b""
+        if lo > base:
+            parts += struct.pack("<III", AIS_SECTION_LOAD, base, lo - base) + data[:lo - base]
+        if hi < base + len(data):
+            parts += struct.pack("<III", AIS_SECTION_LOAD, hi, base + len(data) - hi) + data[hi - base:]
+        new = bytearray(bytes(new[:fo - 12]) + parts + bytes(new[fo + len(data):]))
+        print(f"cut {lo:#x}..{hi:#x} ({hi - lo} B) out of section {base:#x}")
+    if cut:
+        m_cut = Mem.from_ais(bytes(new))                       # everything else reads back the same
+        for _, base, d in m2.secs:
+            k = 0
+            for lo, hi in [c for c in cut if base <= c[0] < base + len(d)] + [(base + len(d),) * 2]:
+                if lo > base + k and m_cut.raw(base + k, lo - base - k) != d[k:lo - base]:
+                    sys.exit(f"--cut: section {base:#x} reads back different; aborted")
+                k = hi - base
+        for lo, hi in cut:
+            if m_cut.section_of(lo) is not None or m_cut.section_of(hi - 1) is not None:
+                sys.exit(f"--cut {lo:#x}-{hi:#x}: still loaded; aborted")
+        m2 = m_cut
+        print(f"{len(cut)} ranges cut: {sum(h - l for l, h in cut)} B of code/art out of the image")
+
     new_secs = []
     if a.new_section:                                           # extra SectionLoad before the JumpClose
         jc = len(new) - 8
@@ -328,8 +379,46 @@ def main():
                     fillers.add(ad)
                     short -= 12 + fill
                     print(f"filler section {ad:#x}..{ad + fill:#x}: {fill} B of zeros where the cut data was")
-            read_secs[-1] = read_secs[-1] + bytes(short)
-            print(f"last new section padded with {short} B of zeros (image ends at {FLASH_MARGIN:#x})")
+            # the last new section takes the padding when its RAM after it is free; else (more flash freed by
+            # --cut than its window has) the zeros go in filler sections in the free window's largest gaps
+            def gaps(taken):
+                out, at = [], FREE_RAM[0]
+                for s, e in sorted(x for x in taken if x[1] > FREE_RAM[0] and x[0] < FREE_RAM[1]):
+                    if s > at:
+                        out.append((at, s))
+                    at = max(at, e)
+                if at < FREE_RAM[1]:
+                    out.append((at, FREE_RAM[1]))
+                return out
+            planned = [(int(sp.split("=", 1)[0], 16), int(sp.split("=", 1)[0], 16) + len(x))
+                       for sp, x in zip(specs, read_secs)]
+            occ = [(a0, a0 + len(d)) for _, a0, d in m2.secs] + planned
+            last_ad = int(specs[-1].split("=", 1)[0], 16)
+            last_end = last_ad + len(read_secs[-1])
+            room_after = next((e - last_end for s, e in gaps(occ + [(last_ad, last_end)]) if s == last_end), 0)
+            if last_ad in fillers or not (FREE_RAM[0] <= last_ad < FREE_RAM[1]):
+                room_after = 0
+            pad_last = min(short, room_after) & ~3
+            rest = short - pad_last
+            read_secs[-1] = read_secs[-1] + bytes(pad_last)
+            occ.append((last_end, last_end + pad_last))
+            while rest > 0:
+                g = sorted(gaps(occ), key=lambda x: x[1] - x[0], reverse=True)
+                if not g or g[0][1] - g[0][0] < 16 + 12:
+                    sys.exit(f"no free RAM for {rest} B of padding; aborted")
+                s, e = g[0]
+                s = (s + 3) & ~3
+                fill = min(rest - 12, e - s) & ~3
+                if fill <= 0:                           # less than a header left: the last section takes it
+                    read_secs[-1] += bytes(rest)
+                    pad_last += rest
+                    break
+                specs.insert(0, f"{s:X}=(zeros)")
+                read_secs.insert(0, bytes(fill))
+                occ.append((s, s + fill))
+                rest -= 12 + fill
+                print(f"filler section {s:#x}..{s + fill:#x}: {fill} B of zeros (free RAM, nobody reads it)")
+            print(f"last new section padded with {pad_last} B of zeros (image ends at {FLASH_MARGIN:#x})")
         for spec, data in zip(specs, read_secs):
             ad_s, fname = spec.split("=", 1)
             ad = int(ad_s, 16)
@@ -384,7 +473,8 @@ def main():
                modified_bin=sha(bytes(new)), modified_exe=sha(bytes(new_exe)) if a.exe else None,
                pe_checksum_original=hex(pe.OPTIONAL_HEADER.CheckSum),
                bytes_changed=len(diff), patches=patches,
-               new_sections=new_secs, replaced_sections=replaced, bin_size=len(new),
+               new_sections=new_secs, replaced_sections=replaced, cut=[[hex(l), hex(h)] for l, h in cut],
+               bin_size=len(new),
                flash_end_addr=hex(FLASH_IMAGE + len(new)))
     (out / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
     print(json.dumps(report, indent=1, ensure_ascii=False))

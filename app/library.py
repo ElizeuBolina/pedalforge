@@ -106,25 +106,26 @@ class PlaceDialog(QDialog):
             if pid != m["id"]:
                 taken[host] = pid
         current = placed(win.cfg).get(m["id"])
+        from .effects_page import budget, disabled, freeable
+        removed = disabled(win.cfg)                     # Efeitos: marked to leave the image, first (their code goes too)
         allowed = []
-        for eid in sorted(h, key=lambda i: (i not in SUGGESTED, SUGGESTED.index(i) if i in SUGGESTED else 0,
+        for eid in sorted(h, key=lambda i: (i not in removed, i not in SUGGESTED,
+                                            SUGGESTED.index(i) if i in SUGGESTED else 0,
                                             names.get(i, h[i]["name"]).lower())):
             why = bp.host_problem(h, eid, len(m["knobs"]))
             if why or eid in taken:
                 continue
             allowed.append(eid)
-            tag = t("  (sugestão)", "  (suggested)") if eid in SUGGESTED else ""
+            tag = (t(f"  (removido: libera {kb(freeable(eid))})", f"  (removed: frees {kb(freeable(eid))})")
+                   if eid in removed else t("  (sugestão)", "  (suggested)") if eid in SUGGESTED else "")
             self.combo.addItem(f"{names.get(eid, h[eid]['name'])}  ·  ID {eid}{tag}", eid)
         if current in allowed:
             self.combo.setCurrentIndex(allowed.index(current))
 
         need = (pedal_bytes(m) or 0) + ART + 12
-        cabir = fwp._space()["total"] if fwp.project.irs else 0
-        others = sum((pedal_bytes(x) or 0) + ART + 12 for x, _, hh in fwp._library() if x["id"] != m["id"])
-        free_now = SECTION - cabir - others
+        b = budget(win)                                 # the next image: room and what takes it (Efeitos page)
+        free_now = b["total"] - b["in_use"] + (need if current is not None else 0)
         on = bool(win.cfg.get("g3_no_rhythm"))
-        if on:
-            free_now += RHYTHM_FREE
         self.needs_rhythm = not on and need > free_now
         fits_with = need <= free_now + (0 if on else RHYTHM_FREE)
         text = t(f"Ocupa cerca de {kb(need)}. Livre agora para pedais: {kb(max(0, free_now))}",
@@ -136,8 +137,9 @@ class PlaceDialog(QDialog):
                       " It does not fit even without the drums: remove CabIR IRs or other pedals.")
         elif self.needs_rhythm:
             text += t(" Para caber, é preciso tirar a bateria do ritmo.", " To fit, the rhythm drums must go.")
-        text += t(" O afinador melhorado e os 372 MHz também ocupam um pouco; a conta exata sai ao gerar a imagem.",
-                  " The improved tuner and 372 MHz also take a little; the exact count comes when the image is built.")
+        text += t(" Já conta IRs, NAM, outros pedais, afinador, 372 MHz e os efeitos removidos (página Efeitos); a "
+                  "conta exata sai ao gerar a imagem.", " It already counts IRs, NAM, other pedals, tuner, 372 MHz and "
+                  "the removed effects (Efeitos page); the exact count comes when the image is built.")
         self.note.setText(text)
         self.rhythm_offered = not on
         self.rhythm.setVisible(not on)

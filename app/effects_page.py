@@ -2,9 +2,10 @@
 Clicking a card opens its details in a window: the pedal drawn large, its screen as the G3 shows it (also inside a
 drawing of the G3's three displays), what it is (full name, the name the pedal shows, type, description, what each
 knob does: app/effect_info.py, editable), its DSP cost and, on the G3, how much of the image is its alone
-(g3/docs/g3_effect_sizes_2.10.json, g3/g3_effect_sizes.py). Each G3 effect can be marked disabled for the next
-image (settings "g3_disabled": [ID]); the header shows the image's extra room in use and what the disabled effects
-would free. Nothing here writes to the pedal."""
+(g3/docs/g3_effect_sizes_2.10.json, g3/g3_effect_sizes.py). Each G3 effect can be marked to leave the next image
+(settings "g3_disabled": [ID]; core.generate removes it with g3/g3_disable.py, EXPERIMENTAL). The header adds up the
+next image's flash room (new section, rhythm without drums, removed effects) and what takes it: the Firmware page's
+IRs (their real sizes) or NAM capture, the Biblioteca's pedals, tuner and 372 MHz. Nothing here writes to the pedal."""
 import json
 from pathlib import Path
 
@@ -20,10 +21,12 @@ from . import effect_info, effects, fx_art, settings
 
 SIZES = Path(__file__).resolve().parent.parent / "g3" / "docs" / "g3_effect_sizes_2.10.json"
 NOT_DISABLED = {effects.THRU, 2}          # the empty slot, and Z-Organ (the template every library pedal copies)
-SECTION = 10952                           # the G3 image's extra room (library.py), more without the rhythm drums
-RHYTHM_FREE = 87404
+SECTION = 10952                           # the G3 image's extra room (build_cabir_section.SEC_SIZE)
+RHYTHM_FREE = 87404                       # g3_rhythm.FREED
+CABIR_RAM = 0x8000                        # g3_rhythm.CABIR_LIMIT: CabIR's RAM window
 ART = 512
 CARD_W, CARD_H, THUMB_H = 188, 250, 150
+LIB_BASE = -1000                          # card IDs of the library's pedals (Biblioteca): LIB_BASE - k
 
 
 def label(text="", name=None, wrap=False):
@@ -55,6 +58,94 @@ def sizes():
 
 def disabled(cfg):
     return {int(i) for i in cfg.get("g3_disabled") or []}
+
+
+def lib_listing(win):
+    """[(manifest, path)] of the library's pedals (app/library.py)."""
+    try:
+        from .library import pedal_pkg
+        return pedal_pkg.listing(settings.DIR)
+    except Exception:                                        # noqa: BLE001
+        return []
+
+
+def freeable(eid, mem=None):
+    """Flash removing the G3 effect gives back (its own code in whole fetch packets and, with the firmware,
+    its own screen art), less 12 B per cut: g3/g3_disable.py."""
+    s = sizes().get(eid)
+    if not s or eid in NOT_DISABLED:
+        return 0
+    if mem is not None:
+        try:
+            import g3_disable
+            return g3_disable.freed_by([eid], mem)
+        except Exception:                                    # noqa: BLE001 - fall back to the table
+            pass
+    return int(s.get("free", 0))
+
+
+def budget(win):
+    """The G3's next image: the flash its new sections can take and what takes it (the Firmware page's IRs or NAM,
+    the Biblioteca's pedals, the Configurações options), with the effects the Efeitos page removes.
+    {room: [(label, bytes)], used: [(label, bytes, detail)], total, in_use, removed: [ID], taken: {ID: why}}."""
+    cfg = win.cfg
+    fwp = getattr(win, "firmware_page", None)
+    out = dict(room=[(t("seção nova", "new section"), SECTION)], used=[], removed=[], taken={})
+    rhythm = bool(cfg.get("g3_no_rhythm"))
+    if rhythm:
+        out["room"].append((t("ritmo sem bateria", "rhythm without drums"), RHYTHM_FREE))
+    if fwp is None:
+        out["total"] = sum(b for _, b in out["room"])
+        out["in_use"] = 0
+        return out
+    mode = getattr(fwp, "mode", "cabir")
+    try:
+        lib = fwp._library()
+    except Exception:                                        # noqa: BLE001
+        lib = []
+    if mode == "nam":
+        import core
+        n = len(getattr(fwp.nam, "irs", []) or [])
+        sp = core.nam_space(n)
+        out["used"].append(("NAM", sp["total"] + 12, t(f"captura + {n} IR(s)", f"capture + {n} IR(s)")))
+        for i, why in ((9, "NAM"), (2, t("pesos do NAM", "NAM weights")), (0, t("pesos do NAM", "NAM weights"))):
+            out["taken"][i] = why
+    elif fwp.project.irs:
+        try:
+            sp = fwp._space()
+            out["used"].append(("CabIR", sp["total"] + 12,
+                                t(f"{len(fwp.project.irs)} IR(s): " + ", ".join(kb(b) for b in sp["per_ir"]),
+                                  f"{len(fwp.project.irs)} IR(s): " + ", ".join(kb(b) for b in sp["per_ir"]))))
+        except Exception:                                    # noqa: BLE001
+            pass
+        out["taken"][9] = "CabIR"
+    if lib:
+        from .library import pedal_bytes
+        b = sum((pedal_bytes(m) or 0) + ART + 12 for m, _p, _h in lib)
+        out["used"].append((t("Biblioteca", "Library"), b, ", ".join(str(m.get("name", "?")) for m, _p, _h in lib)))
+        out["hosting"] = {int(h): str(m.get("name", "?")) for m, _p, h in lib}
+    try:
+        if cfg.get("g3_tuner"):
+            import g3_tuner
+            out["used"].append((t("afinador", "tuner"), g3_tuner.SECTION_COST, ""))
+        if cfg.get("g3_boost"):
+            import g3_clock372
+            out["used"].append(("372 MHz", g3_clock372.SECTION_COST, ""))
+    except Exception:                                        # noqa: BLE001
+        pass
+    try:
+        out["removed"] = fwp.removed_effects(mode)
+        freed = fwp.freed_by_disabled(mode) if fwp.fw is not None else \
+            sum(freeable(i) for i in out["removed"])
+    except Exception:                                        # noqa: BLE001
+        freed = 0
+    if freed:
+        out["room"].append((t(f"{len(out['removed'])} efeito(s) removido(s)", f"{len(out['removed'])} effect(s) removed"),
+                            freed))
+    out["total"] = sum(b for _, b in out["room"])
+    out["in_use"] = sum(b for _, b, _d in out["used"])
+    out["mode"] = mode
+    return out
 
 
 def set_disabled(cfg, eid, off):
@@ -115,7 +206,7 @@ class GroupHeader(QLabel):
 class EffectCard(QFrame):
     clicked = Signal(int)
 
-    def __init__(self, e, info, size, off):
+    def __init__(self, e, info, facts, tag_text, tag_style, faded):
         super().__init__()
         self.eid = e.id
         self.setObjectName("fxCard")
@@ -139,17 +230,13 @@ class EffectCard(QFrame):
         full.setAlignment(Qt.AlignHCenter)
         full.setText(full.fontMetrics().elidedText(info.name if info.name != e.name else "", Qt.ElideRight, CARD_W - 18))
         v.addWidget(full)
-        facts = [kb(size["total"])] if size else []
-        if e.cost:
-            facts.append(f"DSP {num(e.cost)}")
         v.addWidget(self._center(label(" · ".join(facts), "mono")))
-        tag = label(t("DESABILITADO", "DISABLED") if off else t("não gravado", "not flashed") if e.id < 0 else
-                    (t("editado", "edited") if info.edited else ""), "error" if off else "muted")
+        tag = label(tag_text, tag_style)
         tag.setAlignment(Qt.AlignHCenter)
         v.addWidget(tag)
         tip = effect_info.effect_tip(e)
         self.setToolTip(tip)
-        if off:
+        if faded:
             fade = QGraphicsOpacityEffect(pic)
             fade.setOpacity(0.35)
             pic.setGraphicsEffect(fade)
@@ -282,6 +369,9 @@ class EffectDialog(QDialog):
             reset = QPushButton(t("Restaurar padrão", "Restore defaults"))
             reset.clicked.connect(self._reset)
             btns.addWidget(reset)
+        self.drop = QPushButton(t("Remover da biblioteca", "Remove from the library"))
+        self.drop.clicked.connect(self._drop)
+        btns.addWidget(self.drop)
         btns.addStretch(1)
         self.saved = label("", "muted")
         btns.addWidget(self.saved)
@@ -303,24 +393,60 @@ class EffectDialog(QDialog):
         if s and not e.custom:
             facts.append(t(f"ocupa {kb(s['total'])} só dele (código {kb(s['code'])}, tela {kb(s['art'])})",
                            f"takes {kb(s['total'])} of its own (code {kb(s['code'])}, screen {kb(s['art'])})"))
-            if s["code"] == 0:
-                facts.append(t("o código é compartilhado com outros efeitos", "its code is shared with other effects"))
-        if e.custom:
+            free = freeable(e.id, page.mem())
+            if e.id not in NOT_DISABLED:
+                facts.append(t(f"removê-lo libera {kb(free)} para IRs, NAM e pedais",
+                               f"removing it frees {kb(free)} for IRs, NAM and pedals") if free else
+                             t("removê-lo não libera espaço (código compartilhado)",
+                               "removing it frees no room (shared code)"))
+        pk = page.package(e.id)
+        if pk:
+            from .library import pedal_bytes
+            facts.append(t(f"efeito seu (Biblioteca), usa cerca de {kb((pedal_bytes(pk[0]) or 0) + ART + 12)}",
+                           f"your effect (Library), takes about {kb((pedal_bytes(pk[0]) or 0) + ART + 12)}"))
+            if pk[0].get("credits"):
+                facts.append(str(pk[0]["credits"]))
+        elif e.custom:
             facts.append(t("efeito do PedalForge", "PedalForge effect"))
-        if e.id < 0:
+        if e.id < 0 and not pk:
             facts.append(t("não está gravado na pedaleira agora (grave pela página Firmware)",
                            "not on the pedal now (flash it from the Firmware page)"))
         if info.edited:
             facts.append(t("editado por você", "edited by you"))
         self.facts.setText(" · ".join(facts))
-        can = page.pedal == "g3" and not e.custom and e.id not in NOT_DISABLED and e.id >= 0
-        self.toggle.setVisible(can)
-        if can:
-            off = e.id in disabled(page.win.cfg)
-            self.toggle.setText(t("Habilitar", "Enable") if off else t("Desabilitar", "Disable"))
-            self.toggle.setObjectName("primary" if off else "danger")
+        off = e.id in disabled(page.win.cfg)
+        can = (page.pedal == "g3" and not e.custom and e.id not in NOT_DISABLED and e.id >= 0
+               and (off or freeable(e.id) > 0))
+        self.toggle.setVisible(can or bool(pk))
+        self.drop.setVisible(bool(pk))
+        if pk:
+            from .library import placed
+            on = pk[0]["id"] in placed(page.win.cfg)
+            self.toggle.setText(t("Desabilitar", "Disable") if on else t("Habilitar…", "Enable…"))
+            self.toggle.setObjectName("danger" if on else "primary")
+            self.toggle.setEnabled(True)
+            self.toggle.setToolTip(t("Habilitar escolhe no lugar de qual efeito da Zoom ele entra na próxima imagem; "
+                                     "aí ele passa a contar na memória.", "Enabling picks which Zoom effect it replaces in "
+                                     "the next image; then it counts in the memory."))
             self.toggle.style().unpolish(self.toggle)
             self.toggle.style().polish(self.toggle)
+        elif can:
+            taken = budget(page.win)["taken"].get(e.id)
+            self.toggle.setText(t("Manter na pedaleira", "Keep on the pedal") if off else
+                                t("Remover da pedaleira", "Remove from the pedal"))
+            self.toggle.setObjectName("primary" if off else "danger")
+            self.toggle.setEnabled(off or not taken)
+            self.toggle.setToolTip(t(f"Em uso na próxima imagem: {taken}", f"In use in the next image: {taken}")
+                                   if taken else t("Vale para a próxima imagem gerada na página Firmware. Os patches que "
+                                                   "usam o efeito passam a tocar o sinal limpo (\"Vazio\").",
+                                                   "Applies to the next image built on the Firmware page. Patches that "
+                                                   "use the effect play the clean signal (\"Empty\")."))
+            self.toggle.style().unpolish(self.toggle)
+            self.toggle.style().polish(self.toggle)
+            if off and taken:
+                facts.append(t(f"marcado para remover, mas mantido: {taken} usa este efeito",
+                               f"marked for removal, but kept: {taken} uses this effect"))
+                self.facts.setText(" · ".join(facts))
         if self.edit:
             self.f_name.setText(info.name)
             self.f_type.setCurrentIndex(max(0, self.f_type.findData(info.type)))
@@ -359,15 +485,60 @@ class EffectDialog(QDialog):
         self._fill()
         self.saved.setText(t("Padrão restaurado.", "Defaults restored."))
 
+    def _drop(self):
+        m, path = self.page.package(self.e.id)
+        if QMessageBox.question(self, t("Remover da biblioteca", "Remove from the library"),
+                                t(f"Remover \"{m['name']}\" da biblioteca? O arquivo sai deste computador.",
+                                  f"Remove \"{m['name']}\" from the library? The file leaves this computer.")) \
+                != QMessageBox.Yes:
+            return
+        from .library import set_placed
+        Path(path).unlink(missing_ok=True)
+        set_placed(self.page.win.cfg, m["id"], None)
+        settings.save(self.page.win.cfg)
+        self.page.library_changed()
+        self.accept()
+
+    def _toggle_package(self, m):
+        from .library import PlaceDialog, placed, set_placed
+        cfg = self.page.win.cfg
+        if m["id"] in placed(cfg):
+            set_placed(cfg, m["id"], None)
+            msg = t("Desabilitado: fica fora da próxima imagem.", "Disabled: it stays out of the next image.")
+        else:
+            d = PlaceDialog(self.page, m)
+            if d.exec() != QDialog.Accepted:
+                return
+            host, rhythm = d.choice()
+            if host is None:
+                return
+            set_placed(cfg, m["id"], host)
+            if rhythm:
+                cfg["g3_no_rhythm"] = True
+            msg = t("Habilitado: entra na próxima imagem (gere e grave pela página Firmware).",
+                    "Enabled: it goes in the next image (build and flash it on the Firmware page).")
+        settings.save(cfg)
+        self.page.library_changed()
+        self._fill()
+        self.saved.setText(msg)
+
     def _toggle(self):
+        pk = self.page.package(self.e.id)
+        if pk:
+            self._toggle_package(pk[0])
+            return
         cfg = self.page.win.cfg
         off = self.e.id not in disabled(cfg)
         set_disabled(cfg, self.e.id, off)
         settings.save(cfg)
         self.page.refresh()
         self._fill()
-        self.saved.setText(t("Desabilitado para a próxima imagem.", "Disabled for the next image.") if off else
-                           t("Habilitado de novo.", "Enabled again."))
+        fwp = getattr(self.page.win, "firmware_page", None)
+        if fwp is not None:
+            fwp._update_all()
+        self.saved.setText(t("Sai da próxima imagem (gere e grave pela página Firmware).",
+                             "Leaves the next image (build and flash it on the Firmware page).") if off else
+                           t("Fica na próxima imagem.", "Stays in the next image."))
 
 class EffectsPage(QWidget):
     def __init__(self, win):
@@ -382,11 +553,12 @@ class EffectsPage(QWidget):
         head = QVBoxLayout()
         head.addWidget(label(t("Efeitos da pedaleira", "Pedal effects"), "h1"))
         head.addWidget(label(t("Todos os efeitos, por tipo. Clique num efeito para ver o desenho, a tela na pedaleira e "
-                               "o que cada parâmetro faz, e para editar as informações. Na G3, desabilitar marca o efeito "
-                               "para sair da próxima imagem e liberar a memória que só ele usa.",
+                               "o que cada parâmetro faz. Na G3, remover um efeito tira da próxima imagem o código e a tela "
+                               "que só ele usa, e esse espaço vai para IRs, NAM e pedais da biblioteca (EXPERIMENTAL).",
                                "Every effect, by type. Click one to see its drawing, its screen on the pedal and what each "
-                               "knob does, and to edit its info. On the G3, disabling marks the effect to leave the next "
-                               "image and free the memory only it uses."), "muted", wrap=True))
+                               "knob does. On the G3, removing an effect takes the code and screen only it uses out of the "
+                               "next image, and that room goes to IRs, NAM and library pedals (EXPERIMENTAL)."),
+                             "muted", wrap=True))
         top.addLayout(head, 1)
         mem = QVBoxLayout()
         mem.setSpacing(4)
@@ -398,7 +570,8 @@ class EffectsPage(QWidget):
         self.mem_bar.setMinimumWidth(320)
         mem.addWidget(self.mem_bar)
         self.mem_text = label("", "muted", wrap=True)
-        self.mem_text.setMaximumWidth(420)
+        self.mem_text.setMaximumWidth(460)
+        self.mem_text.setTextFormat(Qt.RichText)
         mem.addWidget(self.mem_text)
         top.addLayout(mem)
         outer.addLayout(top)
@@ -410,6 +583,12 @@ class EffectsPage(QWidget):
         self.search.textChanged.connect(lambda _t: self.refresh())
         bar = QHBoxLayout()
         bar.addWidget(self.search, 1)
+        imp = QPushButton(t("Importar efeitos…", "Import effects…"))
+        imp.setObjectName("primary")
+        imp.setToolTip(t("Traz um ou mais arquivos .pfpedal (código, tela e descrições). Eles entram desabilitados.",
+                         "Brings one or more .pfpedal files (code, screen and descriptions). They come in disabled."))
+        imp.clicked.connect(self.import_dialog)
+        bar.addWidget(imp)
         for text, closed in ((t("Expandir tudo", "Expand all"), False), (t("Recolher tudo", "Collapse all"), True)):
             b = QPushButton(text)
             b.clicked.connect(lambda _c=False, closed=closed: self.fold_all(closed))
@@ -443,8 +622,22 @@ class EffectsPage(QWidget):
         """The editor's catalogue, plus CabIR and NAM when the pedal does not have them now (negative IDs: they are
         shown with the other IR effects, to be flashed from the Firmware page)."""
         out = {i: e for i, e in self.win.editor_page.catalogue.items() if not e.empty and not e.hidden}
-        names = {e.name for e in out.values()}
         base = self.win.editor_page.fx
+        self.packages = {}
+        if self.pedal == "g3":
+            pk = {}                                     # the library's pedals: one card each (LIB_BASE - k)
+            for k, (m, path) in enumerate(lib_listing(self.win)):
+                eid = LIB_BASE - k
+                name = effect_info.short_name(m)
+                pk[name] = eid
+                self.packages[eid] = (m, path)
+                out[eid] = effects.Effect(eid, name, base[2].cost if 2 in base else 0.0,
+                                          [(kn["name"], kn["max"], kn["default"]) for kn in m["knobs"]],
+                                          effect_info.package_type(m), custom=True)
+            for i, (kind, irs) in settings.hosts(self.win.cfg, "g3").items():
+                if i in base and (kind == "off" or (kind == "pedal" and irs and irs[0] in pk)):
+                    out[i] = base[i]                    # removed, or a library pedal's host: the stock effect
+        names = {e.name for e in out.values()}
         if effects.CABIR_ID in base:
             if "CabIR" not in names:
                 e = effects.with_cabir(base)[effects.CABIR_ID]
@@ -463,45 +656,88 @@ class EffectsPage(QWidget):
         super().showEvent(e)
         self.refresh()
 
-    def _used(self):
-        """(bytes in use of the image's extra room, its size) for the G3's next image."""
-        cfg = self.win.cfg
-        fwp = getattr(self.win, "firmware_page", None)
-        limit = SECTION + (RHYTHM_FREE if cfg.get("g3_no_rhythm") else 0)
-        used = 0
-        if fwp is not None:
-            try:
-                if fwp.pedal.id == "g3" and fwp.project.irs:
-                    used += fwp._space()["total"]
-                from .library import pedal_bytes
-                used += sum((pedal_bytes(m) or 0) + ART + 12 for m, _p, _h in fwp._library())
-            except Exception:                              # noqa: BLE001  (no updater yet: nothing to count)
-                pass
-        return used, limit
+    def package(self, eid):
+        """(manifest, path) of a library pedal's card, else None."""
+        return getattr(self, "packages", {}).get(eid)
+
+    def card_state(self, e, off, b):
+        """(facts, tag, tag style, faded) of a card."""
+        facts = []
+        pk = self.package(e.id)
+        if pk:
+            from .library import placed, pedal_bytes
+            m = pk[0]
+            facts.append(kb((pedal_bytes(m) or 0) + ART + 12))
+            host = placed(self.win.cfg).get(m["id"])
+            if host is None:
+                return facts, t("DESABILITADO", "DISABLED"), "error", True
+            hname = self.win.editor_page.fx.get(host)
+            return facts, t(f"no lugar do {hname.name if hname else host}", f"in place of {hname.name if hname else host}"), \
+                "muted", False
+        sz = sizes().get(e.id) if self.pedal == "g3" and not e.custom and e.id not in NOT_DISABLED else None
+        if sz and sz.get("free"):
+            facts.append(kb(sz["free"]))
+        if e.cost:
+            facts.append(f"DSP {num(e.cost)}")
+        taken = b.get("taken", {}).get(e.id)
+        hosting = b.get("hosting", {}).get(e.id)
+        if off and taken:
+            return facts, t(f"EM USO: {taken}", f"IN USE: {taken}"), "muted", False
+        if hosting:
+            return facts, (t(f"REMOVIDO · {hosting}", f"REMOVED · {hosting}") if off else
+                           t(f"dá lugar a {hosting}", f"makes room for {hosting}")), "error" if off else "muted", off
+        if off:
+            return facts, t("REMOVIDO", "REMOVED"), "error", True
+        if e.id < 0:
+            return facts, t("não gravado", "not flashed"), "muted", False
+        return facts, t("editado", "edited") if effect_info.get(e).edited else "", "muted", False
 
     def _refresh_memory(self):
         if self.pedal != "g3":
             self.mem_title.setText(t("Memória", "Memory"))
             self.mem_bar.hide()
-            self.mem_text.setText(t("O tamanho de cada efeito e o desabilitar valem só para a G3 por enquanto.",
-                                    "Effect sizes and disabling are for the G3 only, for now."))
+            self.mem_text.setText(t("O tamanho de cada efeito e o remover valem só para a G3 por enquanto.",
+                                    "Effect sizes and removal are for the G3 only, for now."))
             return
-        used, limit = self._used()
-        free_fx = sum(sizes().get(i, {}).get("total", 0) for i in disabled(self.win.cfg))
+        b = budget(self.win)
+        total, used = b["total"], b["in_use"]
         self.mem_bar.show()
-        self.mem_bar.setRange(0, max(1, limit + free_fx))
-        self.mem_bar.setValue(min(used, limit + free_fx))
-        self.mem_title.setText(t(f"Memória: {kb(used)} de {kb(limit + free_fx)}", f"Memory: {kb(used)} of {kb(limit + free_fx)}"))
-        n = len(disabled(self.win.cfg))
-        text = t(f"Espaço extra da próxima imagem (CabIR, afinador, 372 MHz e pedais da biblioteca): {kb(limit)}",
-                 f"The next image's extra room (CabIR, tuner, 372 MHz and library pedals): {kb(limit)}")
-        text += t(" já sem a bateria do ritmo." if self.win.cfg.get("g3_no_rhythm") else " com a bateria do ritmo.",
-                  " with the rhythm drums already out." if self.win.cfg.get("g3_no_rhythm") else " with the rhythm drums.")
-        if n:
-            text += t(f" {n} efeito(s) desabilitado(s) liberam mais {kb(free_fx)}.",
-                      f" {n} disabled effect(s) free {kb(free_fx)} more.")
-        self.mem_text.setText(text)
-
+        self.mem_bar.setRange(0, max(1, total))
+        self.mem_bar.setValue(min(used, total))
+        self.mem_bar.setStyleSheet("QProgressBar::chunk { background: #c0392b; }" if used > total else "")
+        free = total - used
+        self.mem_title.setText(t(f"Memória: {kb(used)} de {kb(total)} · " + (f"{kb(free)} livres" if free >= 0 else
+                                 f"faltam {kb(-free)}"), f"Memory: {kb(used)} of {kb(total)} · " +
+                                 (f"{kb(free)} free" if free >= 0 else f"{kb(-free)} short")))
+        rows = [f"<b>{t('Espaço', 'Room')}:</b> " + " + ".join(f"{n} {kb(v)}" for n, v in b["room"])]
+        if b["used"]:
+            rows += [f"<b>{n}</b> {kb(v)}" + (f" <span style='color:#8d909a'>({d})</span>" if d else "")
+                     for n, v, d in b["used"]]
+        else:
+            rows.append(t("Nada na próxima imagem ainda: IRs/NAM na página Firmware, pedais na Biblioteca.",
+                          "Nothing in the next image yet: IRs/NAM on the Firmware page, pedals in the Library."))
+        if b.get("mode") == "nam":
+            import core
+            sp = core.nam_space(len(getattr(self.win.firmware_page.nam, "irs", []) or []))
+            rows.append(t(f"O NAM tem seção própria de até {kb(sp['limit'])}: os efeitos removidos dão espaço para "
+                          "afinador, 372 MHz e o resto.", f"NAM has its own section of up to {kb(sp['limit'])}: removed "
+                          "effects make room for the tuner, 372 MHz and the rest."))
+        elif self.win.firmware_page.project.irs:
+            try:
+                lim = self.win.firmware_page._space()["limit"]
+                rows.append(t(f"O CabIR cabe até {kb(lim)} (a janela dele na RAM vai até {kb(CABIR_RAM)}).",
+                              f"CabIR fits up to {kb(lim)} (its RAM window goes up to {kb(CABIR_RAM)})."))
+            except Exception:                                # noqa: BLE001
+                pass
+        marked = disabled(self.win.cfg) - NOT_DISABLED
+        kept = sorted(i for i in marked if i in b["taken"])
+        if marked and not b["removed"] and not kept:
+            rows.append(t("Os efeitos marcados só saem numa imagem com IRs, NAM, pedais da biblioteca ou o afinador.",
+                          "Marked effects only leave an image with IRs, NAM, library pedals or the tuner."))
+        if kept:
+            rows.append(t(f"{len(kept)} marcado(s) mas mantido(s): a próxima imagem usa.",
+                          f"{len(kept)} marked but kept: the next image uses them."))
+        self.mem_text.setText("<br>".join(rows))
     # ------------------------------------------------------------ cards
     def refresh(self):
         cat = self.catalogue()
@@ -515,7 +751,10 @@ class EffectsPage(QWidget):
             if query and query not in hay:
                 continue
             groups.setdefault(info.type, []).append((e, info))
-        key = (self.pedal, query, tuple(sorted(off)),
+        b = budget(self.win) if self.pedal == "g3" else {}
+        from .library import placed
+        key = (self.pedal, query, tuple(sorted(off)), tuple(sorted(b.get("taken", {}).items())),
+               tuple(sorted(b.get("hosting", {}).items())), tuple(sorted(placed(self.win.cfg).items())),
                tuple((typ, tuple((e.id, e.name, e.cat, i.name, i.edited) for e, i in items)) for typ, items in groups.items()))
         self._refresh_memory()
         if key == self._shown_key:
@@ -532,7 +771,8 @@ class EffectsPage(QWidget):
         for typ, items in groups.items():
             if not items:
                 continue
-            total = sum(sz.get(e.id, {}).get("total", 0) for e, _ in items if not e.custom)
+            total = sum(sz.get(e.id, {}).get("free", 0) for e, _ in items if not e.custom and e.id not in NOT_DISABLED)
+
             colour = effects.CATS[typ][1]
             folded = typ in self.collapsed() and not query        # a search shows every group that matches
             head = GroupHeader(f"<span style='color:{QColor(colour).lighter(150).name()}'>{self.type_label(typ)}</span>"
@@ -542,7 +782,7 @@ class EffectsPage(QWidget):
             self.col.addWidget(head)
             cards = []
             for e, info in sorted(items, key=lambda x: x[0].name.lower()):
-                card = EffectCard(e, info, None if e.custom else sz.get(e.id), e.id in off)
+                card = EffectCard(e, info, *self.card_state(e, e.id in off, b))
                 card.clicked.connect(self.open)
                 cards.append(card)
                 shown += 1
@@ -575,6 +815,42 @@ class EffectsPage(QWidget):
         e = self.catalogue().get(eid)
         if e is not None:
             EffectDialog(self, e).exec()
+
+    def import_dialog(self):
+        from PySide6.QtWidgets import QFileDialog
+        paths, _ = QFileDialog.getOpenFileNames(self, t("Importar efeitos", "Import effects"), str(Path.home()),
+                                                t("Efeito do PedalForge (*.pfpedal)", "PedalForge effect (*.pfpedal)"))
+        if paths:
+            self.import_files(paths)
+
+    def import_files(self, paths):
+        """Copies the .pfpedal files into the library (disabled: not placed in the next image). Returns
+        (imported names, [(file, error)])."""
+        from .library import pedal_pkg
+        ok, bad = [], []
+        for p in paths:
+            try:
+                m, _dest, _replaced = pedal_pkg.install(p, settings.DIR)
+                ok.append(m["name"])
+            except (pedal_pkg.PedalError, OSError) as err:
+                bad.append((Path(p).name, str(err)))
+        self.library_changed()
+        if bad:
+            QMessageBox.warning(self, t("Importar efeitos", "Import effects"),
+                                t("Não deu para importar:\n", "Could not import:\n") +
+                                "\n".join(f"• {n}: {e}" for n, e in bad))
+        if ok:
+            self.win.statusBar().showMessage(t(f"{len(ok)} efeito(s) importado(s), desabilitado(s): {', '.join(ok)}",
+                                               f"{len(ok)} effect(s) imported, disabled: {', '.join(ok)}"), 10000)
+        return ok, bad
+
+    def library_changed(self):
+        """The library's files or placements changed: texts, cards, Firmware page."""
+        effect_info.reload()
+        fwp = getattr(self.win, "firmware_page", None)
+        if fwp is not None:
+            fwp._update_all()
+        self.changed()
 
     def changed(self):
         """The editor's catalogue takes the new types (colour, chips) and tips; the cards are redrawn."""

@@ -40,19 +40,21 @@ for _p in (HERE, HERE / "library", HERE.parent / "loader"):
 
 OUT = HERE / "docs" / "g3_effect_sizes_2.10.json"
 MAP = HERE / "docs" / "g3_effects_map_2.10.md"
-INS = re.compile(r"^([0-9a-f]{8})\s+[0-9a-f]{4,8}\s+(?:\[[!A-Z0-9]+\]\s+)?(\S+)\s*(.*)$")
+INS = re.compile(r"^([0-9a-f]{8})\s+[0-9a-f]{4,8}\s+(\|\|\s+)?(\[\s*!?\s*[AB]\d+\]\s+)?(\S+)\s*(.*)$")
 HEX = re.compile(r"0x([0-9a-f]+)")
 ART_BYTES = 1024                     # a 128x64 1-bit screen (the image struct's art)
 
 
-def parse_dis(folder):
-    """[(addr, op, args)] of every code section's disassembly, sorted."""
+def parse_dis(folder, full=False):
+    """[(addr, op, args)] of every code section's disassembly, sorted (instructions in parallel, "||", and
+    predicated ones included). full: [(addr, op, args, parallel, predicated)]."""
     out = []
     for f in sorted(Path(folder).glob("sec*.dis")):
         for line in f.read_text(encoding="latin-1").splitlines():
             m = INS.match(line)
             if m:
-                out.append((int(m[1], 16), m[2].upper(), m[3]))
+                row = (int(m[1], 16), m[4].upper(), m[5])
+                out.append(row + (bool(m[2]), bool(m[3])) if full else row)
     out.sort()
     return out
 
@@ -68,7 +70,8 @@ def main():
     import core
     import build_pedal as bp
     mem = core.Firmware(a.updater).mem
-    ins = parse_dis(a.dis)
+    full = parse_dis(a.dis, full=True)
+    ins = [r[:3] for r in full]
     code_secs = [(addr, addr + len(d)) for i, addr, d in mem.secs if addr < 0xC0064DC0]   # .text sections
     in_code = lambda x: any(lo <= x < hi for lo, hi in code_secs)                        # noqa: E731
 
@@ -166,6 +169,66 @@ def main():
     art_size = {p: min(ART_BYTES, (art_ptrs[k + 1] - p) if k + 1 < len(art_ptrs) else ART_BYTES)
                 for k, p in enumerate(art_ptrs)}
 
+    # ---- what can be cut out of the image safely, per function
+    from bisect import bisect_left
+    addrs = [r[0] for r in full]
+    branch_in = defaultdict(set)                          # function -> branch targets inside it
+    for frm, to, k in refs:
+        f, g = func_of(frm), func_of(to)
+        if f is not None and f == g:
+            branch_in[f].add(to)
+
+    def is_nop(op, args):
+        return op.startswith((".FPHEAD", "NOP", ".WORD")) or (op == "ZERO" and False)
+
+    def cut_end(f):
+        """Where f's cut must stop: the first code after an unconditional return that nothing inside f
+        branches to (code reached some other way: another function, not detected), else f's end."""
+        k = bisect_left(addrs, f)
+        end = ends[f]
+        skip = 0                                          # execute packets still in a branch's delay slots
+        after_ret = False
+        while k < len(full) and full[k][0] < end:
+            addr, op, args, par, pred = full[k]
+            if not par and skip:                          # a new execute packet
+                skip -= 1
+                if op.startswith("NOP"):
+                    m = re.match(r"\s*(\d+)", args)
+                    skip = max(0, skip - (int(m[1]) - 1 if m else 0))
+                k += 1
+                continue
+            base = op.split(".")[0]
+            if after_ret and not par and not is_nop(op, args):
+                if addr not in branch_in[f]:
+                    return addr
+                after_ret = False
+            if base in ("B", "BNOP") and args.split(",")[0].strip() == "B3" and not pred:
+                after_ret = True
+                if base == "B":
+                    skip = 5
+                else:
+                    m = re.match(r"\s*B3\s*,\s*(\d+)", args)
+                    skip = 0 if m else 5
+            k += 1
+        return end
+
+    def cuts_of(funcs):
+        """[[start, end)] of funcs, whole 32-byte fetch packets, adjacent ones merged."""
+        spans = sorted((g, cut_end(g)) for g in funcs)
+        merged = []
+        for s, e in spans:
+            if merged and s <= merged[-1][1] and ends.get(merged[-1][2]) == s and merged[-1][1] == ends[merged[-1][2]]:
+                merged[-1][1], merged[-1][2] = e, s
+            else:
+                merged.append([s, e, s])
+        out = []
+        for s, e, _ in merged:
+            s32, e32 = (s + 31) & ~31, e & ~31
+            if e32 - s32 >= 64:                            # a cut costs a 12-byte SectionLoad header
+                out.append([s32, e32])
+        return out
+
+    from g3_disable import _art_cut
     result = {}
     for i, e in sorted(effects.items()):
         mine = set(e["roots"])
@@ -192,9 +255,14 @@ def main():
         art_ptr = mem.u32(h[i]["img"] + 8) if h[i]["img"] else None
         shared_art = art_ptr is None or sum(1 for j in h if h[j]["img"] and mem.u32(h[j]["img"] + 8) == art_ptr) > 1
         art = 0 if shared_art else art_size[art_ptr]
-        result[i] = dict(name=e["name"], code=code, art=art, total=code + art,
+        cuts = cuts_of(alone) if i not in (2, 107) else []         # Z-Organ is every replacement's template
+        art_cut = _art_cut(mem, h, i) if i not in (2, 107) else None
+        free = sum(b - a_ for a_, b in cuts + ([art_cut] if art_cut else [])) - 12 * (len(cuts) + bool(art_cut))
+        result[i] = dict(name=e["name"], code=code, art=art, total=code + art, free=max(0, free),
+                         cuts=[[f"{a_:#x}", f"{b:#x}"] for a_, b in cuts],
+                         art_cut=[f"{art_cut[0]:#x}", f"{art_cut[1]:#x}"] if art_cut else None,
                          funcs=[f"{g:#x}+{ends[g] - g}" for g in sorted(alone)])
-        print(f"{i:3d} {e['name']:<10} code {code:6d}  art {art:5d}  funcs {len(alone)}")
+        print(f"{i:3d} {e['name']:<10} code {code:6d}  art {art:5d}  funcs {len(alone):2d}  cut {free:6d} in {len(cuts)}")
     total = sum(r["total"] for r in result.values())
     print(f"total {total} B ({total / 1024:.1f} KB) of effects' own code and art")
     Path(a.out).write_text(json.dumps({"_about": __doc__.strip().splitlines()[2], "effects": result}, indent=1),

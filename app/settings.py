@@ -47,7 +47,8 @@ DEFAULTS = {
     "slot9_g5": "cabir",                 # the same for the G5 (cabir, nam_full or bomber: its NAM is full rate only)
     "slot9_irs_g5": None,
     "hosts_g5": None,                    # G5 with NAM and/or CabIR in chosen effects: {"9": [kind, irs], "2": [...]}
-    "hosts_g3": None,                    # G3 library pedals flashed in place of effects: {"11": ["pedal", [...]]}
+    "hosts_g3": None,                    # G3 library pedals flashed in place of effects: {"11": ["pedal", [...]]},
+                                         # and the effects removed: {"4": ["off", null]}
     "library_g3": [],                    # Biblioteca: pedals for the next G3 image [{"id", "host"}]
     "g3_disabled": [],                   # Efeitos: G3 effect IDs marked to leave the next image
     "fx_collapsed": [],                  # Efeitos: the types whose group of cards is closed
@@ -242,6 +243,8 @@ def hosts(cfg, pedal):
             try:
                 if v[0] == "pedal" and v[1]:
                     out[int(k)] = ("pedal", [str(x) for x in v[1]])
+                elif v[0] == "off":                    # removed from the image (Efeitos page, g3_disable.py)
+                    out[int(k)] = ("off", None)
             except (TypeError, ValueError, IndexError):
                 continue
     return out
@@ -256,7 +259,8 @@ def set_hosts(cfg, pedal, found):
             kind, irs = "bomber", []
         set_slot9(cfg, pedal, kind, irs)
         if pedal == "g3":
-            cfg["hosts_g3"] = {str(k): ["pedal", list(v[1])] for k, v in found.items() if v[0] == "pedal" and v[1]}
+            cfg["hosts_g3"] = {str(k): ["pedal", list(v[1])] if v[0] == "pedal" else ["off", None]
+                               for k, v in found.items() if (v[0] == "pedal" and v[1]) or v[0] == "off"}
         return
     nine = found.get(9)
     cfg["slot9_g5"], cfg["slot9_irs_g5"] = (nine[0], nine[1]) if nine and nine[0] != "vazio" else ("bomber", [])
