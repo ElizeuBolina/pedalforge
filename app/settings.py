@@ -47,6 +47,10 @@ DEFAULTS = {
     "slot9_g5": "cabir",                 # the same for the G5 (cabir, nam_full or bomber: its NAM is full rate only)
     "slot9_irs_g5": None,
     "hosts_g5": None,                    # G5 with NAM and/or CabIR in chosen effects: {"9": [kind, irs], "2": [...]}
+    "hosts_g3": None,                    # G3 library pedals flashed in place of effects: {"11": ["pedal", [...]]}
+    "library_g3": [],                    # Biblioteca: pedals for the next G3 image [{"id", "host"}]
+    "g3_disabled": [],                   # Efeitos: G3 effect IDs marked to leave the next image
+    "fx_collapsed": [],                  # Efeitos: the types whose group of cards is closed
     "rig": {},                           # what PedalForge flashed on each pedal, for the tone assistant (settings.rig)
     "rig_manual": {},                    # what is on each pedal, told by hand (flashed on another PC): settings.rig_manual
     "last_flash": {},                    # the last image flashed on each pedal, as a reference (settings.last_flash)

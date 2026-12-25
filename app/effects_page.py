@@ -89,6 +89,29 @@ class CardGrid(QWidget):
         super().resizeEvent(e)
         self._lay(max(1, (e.size().width() + self.sp) // (CARD_W + self.sp)))
 
+class GroupHeader(QLabel):
+    """A type's title: a click opens or closes its group of cards."""
+    toggled = Signal(bool)                                  # True: open
+
+    def __init__(self, html, folded):
+        super().__init__()
+        self.html, self.open_ = html, not folded
+        self.setObjectName("h2")
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip(t("Clique para abrir ou fechar", "Click to open or close"))
+        self._draw()
+
+    def _draw(self):
+        arrow = "▾" if self.open_ else "▸"
+        self.setText(f"<span style='color:#a9acb5'>{arrow}</span>&nbsp; {self.html}")
+
+    def mouseReleaseEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self.open_ = not self.open_
+            self._draw()
+            self.toggled.emit(self.open_)
+
+
 class EffectCard(QFrame):
     clicked = Signal(int)
 
@@ -187,7 +210,7 @@ class EffectDialog(QDialog):
         bv = QVBoxLayout(board)
         bv.addWidget(label(t("Na pedaleira", "On the pedal"), "h2"))
         mem = page.mem()
-        screen = fx_art.screen_for(mem, e, scale=3) if page.pedal == "g3" else None
+        screen = fx_art.screen_for(mem, e, scale=4) if page.pedal == "g3" else None
         if screen is not None:
             row = QHBoxLayout()
             lcd = QLabel()
@@ -197,10 +220,6 @@ class EffectDialog(QDialog):
             row.addWidget(lcd)
             row.addStretch(1)
             bv.addLayout(row)
-            face = QLabel()
-            face.setPixmap(fx_art.g3_face([fx_art.thru_screen(mem), fx_art.screen_for(mem, e, scale=2),
-                                           fx_art.thru_screen(mem)], 1, 640))
-            bv.addWidget(face)
         else:
             bv.addWidget(label(t("Para ver a tela, indique o updater oficial da G3 2.10 em Configurações."
                                  if page.pedal == "g3" else "A tela da pedaleira só é mostrada para a G3 por enquanto.",
@@ -377,7 +396,13 @@ class EffectsPage(QWidget):
         self.search.setClearButtonEnabled(True)
         self.search.setPlaceholderText(t("Buscar efeito (nome, tipo ou descrição)", "Search effect (name, type or description)"))
         self.search.textChanged.connect(lambda _t: self.refresh())
-        outer.addWidget(self.search)
+        bar = QHBoxLayout()
+        bar.addWidget(self.search, 1)
+        for text, closed in ((t("Expandir tudo", "Expand all"), False), (t("Recolher tudo", "Collapse all"), True)):
+            b = QPushButton(text)
+            b.clicked.connect(lambda _c=False, closed=closed: self.fold_all(closed))
+            bar.addWidget(b)
+        outer.addLayout(bar)
 
         scroll = QScrollArea()
         scroll.setObjectName("pageScroll")
@@ -480,10 +505,11 @@ class EffectsPage(QWidget):
                 continue
             total = sum(sz.get(e.id, {}).get("total", 0) for e, _ in items)
             colour = effects.CATS[typ][1]
-            head = QLabel(f"<span style='color:{QColor(colour).lighter(150).name()}'>{effects.CATS[typ][0]}</span>"
-                          f"<span style='color:#8d909a; font-weight:normal'>  ·  {len(items)} "
-                          f"{t('efeito(s)', 'effect(s)')}{'  ·  ' + kb(total) if sz else ''}</span>")
-            head.setObjectName("h2")
+            folded = typ in self.collapsed() and not query        # a search shows every group that matches
+            head = GroupHeader(f"<span style='color:{QColor(colour).lighter(150).name()}'>{effects.CATS[typ][0]}</span>"
+                               f"<span style='color:#8d909a; font-weight:normal'>  ·  {len(items)} "
+                               f"{t('efeito(s)', 'effect(s)')}{'  ·  ' + kb(total) if sz else ''}</span>", folded)
+            head.toggled.connect(lambda open_, typ=typ: self._fold(typ, not open_))
             self.col.addWidget(head)
             cards = []
             for e, info in sorted(items, key=lambda x: x[0].name.lower()):
@@ -493,10 +519,28 @@ class EffectsPage(QWidget):
                 shown += 1
             box = CardGrid(cards)
             box._lay(max(1, (self.body.width() + 12) // (CARD_W + 12)))
+            box.setVisible(not folded)
+            head.toggled.connect(box.setVisible)
             self.col.addWidget(box)
         if not shown:
             self.col.addWidget(label(t("Nenhum efeito com essa busca.", "No effect matches the search."), "muted"))
         self.col.addStretch(1)
+
+    def collapsed(self):
+        """The types whose group is closed (settings "fx_collapsed")."""
+        return set(self.win.cfg.get("fx_collapsed") or [])
+
+    def _fold(self, typ, closed):
+        cl = self.collapsed()
+        (cl.add if closed else cl.discard)(typ)
+        self.win.cfg["fx_collapsed"] = sorted(cl)
+        settings.save(self.win.cfg)
+
+    def fold_all(self, closed):
+        self.win.cfg["fx_collapsed"] = list(effect_info.TYPES) if closed else []
+        settings.save(self.win.cfg)
+        self._shown_key = None
+        self.refresh()
 
     def open(self, eid):
         e = self.catalogue().get(eid)
