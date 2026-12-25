@@ -73,8 +73,11 @@ def build(effect, entry, defines=(), extra_src=(), includes=(), zig=None, out_di
              "-I", str(HERE), "-I", str(Path(effect).resolve().parent), f"-DSIM_P24={entry}"]
     flags += [x for d in includes for x in ("-I", str(d))] + [f"-D{d}" for d in defines]
     h = hashlib.sha256(json.dumps(flags).encode())
-    for s in srcs + [HERE / "sim_mem.h"]:
-        h.update(Path(s).read_bytes())
+    deps = {Path(s).resolve() for s in srcs + [HERE / "sim_mem.h"]}
+    for d in [Path(effect).resolve().parent, *map(Path, includes)]:        # headers the effect may include
+        deps |= {p.resolve() for p in Path(d).glob("*") if p.suffix in (".h", ".c", ".inc")}
+    for s in sorted(deps):
+        h.update(str(s).encode() + Path(s).read_bytes())
     out_dir = Path(out_dir or Path(tempfile.gettempdir()) / "pedalforge_sim")
     out_dir.mkdir(parents=True, exist_ok=True)
     exe = out_dir / f"{Path(effect).stem}-{h.hexdigest()[:12]}.exe"
