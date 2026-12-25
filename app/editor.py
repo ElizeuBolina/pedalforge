@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QButtonGroup, QFileDialog, QFrame, QGraphicsDropS
                                QVBoxLayout, QWidget)
 
 from .i18n import num, t
-from . import effects, patch, settings, theme
+from . import effect_info, effects, patch, settings, theme
 from .ai_panel import AiPanel
 from .board import Board, ChainLevel, final_order, plan_drop
 from .widgets import Toggle
@@ -1042,8 +1042,8 @@ class EditorPage(QWidget):
         ck = (self.spec.pedal, tuple(sorted((k, kind, tuple(irs) if irs is not None else None)
                                             for k, (kind, irs) in hosts.items())))
         if ck != self._cat_key:                 # IRs not known: the G5's CabIR takes up to 14, the IR knob goes that far
-            self._cat_key, self._cat = ck, effects.catalogue_for_hosts(self.fx, hosts, 14 if self.spec is patch.G5 else 10,
-                                                                       g5=self.spec is patch.G5)
+            self._cat_key, self._cat = ck, effect_info.apply(effects.catalogue_for_hosts(
+                self.fx, hosts, 14 if self.spec is patch.G5 else 10, g5=self.spec is patch.G5))   # types set on Efeitos
         return self._cat
 
     @property
@@ -2000,6 +2000,7 @@ class EditorPage(QWidget):
         s = self.patch.slots[self.sel]
         e = self.catalogue[s.effect]
         self.k_title.setText(e.name)
+        self.k_title.setToolTip(effect_info.effect_tip(e))
         cost = fmt(e.cost) if not e.empty else "0"
         self.k_sub.setText(t(f"{e.cat_label} · slot {self.sel + 1} · custo {cost}", f"{e.cat_label} · slot {self.sel + 1} · cost {cost}") + ("" if s.on else " · desligado"))
         self.k_toggle.setText(t("Desligar", "Turn off") if s.on else t("Ligar", "Turn on"))
@@ -2018,7 +2019,8 @@ class EditorPage(QWidget):
                 fixed = effects.pedal_param(pn)                # the pedal's own: MIDI cannot change it
                 slider.setEnabled(not fixed)
                 cell.setToolTip(t("Ajuste do curso do pedal Z: a G5 não aceita mudá-lo pelo USB, só na pedaleira.",
-                                  "Z pedal travel setting: the G5 does not take it over USB, only on the pedal.") if fixed else "")
+                                  "Z pedal travel setting: the G5 does not take it over USB, only on the pedal.") if fixed
+                                else effect_info.knob_tip(e, k))
                 cell.show()
             else:
                 cell.hide()
@@ -2066,7 +2068,8 @@ class EditorPage(QWidget):
             it.setData(Qt.UserRole, e.id)
             it.setData(OVER_ROLE, over)
             it.setForeground(QColor(theme.TEXT))
-            it.setToolTip(t(f"{e.cat_label} · custo {cost or '0'}", f"{e.cat_label} · cost {cost or '0'}")
+            tip = effect_info.effect_tip(e)
+            it.setToolTip((tip + "\n" if tip else "") + t(f"{e.cat_label} · custo {cost or '0'}", f"{e.cat_label} · cost {cost or '0'}")
                           + (t(" · Z-Pedal: fica no slot 9, que tem DSP próprio",
                                " · Z-Pedal: goes in slot 9, which has DSP of its own") if e.zpedal and not e.empty else "")
                           + (t(f" · não cabe: passaria do limite de DSP em {fmt(base + e.budget - lim(e))}", f" · does not fit: it would go past the DSP limit by {fmt(base + e.budget - lim(e))}")

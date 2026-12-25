@@ -9,7 +9,7 @@ from PySide6.QtGui import (QBrush, QColor, QFont, QLinearGradient, QPainter, QPa
 from PySide6.QtWidgets import QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QSizePolicy, QWidget
 
 from .i18n import num, t
-from . import effects, theme
+from . import effect_info, effects, theme
 
 # ------------------------------------------------------------------ looks (app/looks.py, copied from the mockup)
 from .looks import draw_knob, drop_shadow, font, lin, look_for, paint_amp, paint_pedal, size_of  # noqa: E402
@@ -223,8 +223,10 @@ class SlotWidget(QWidget):
             if name == "CAB" and self.effect.cat == "amp" and not self.effect.custom:
                 self.setToolTip(f"CAB: {val} · {effects.cab_shown(val)} · " + t("roda do mouse gira", "mouse wheel turns it"))
             else:
+                tip = effect_info.knob_tip(self.effect, what[1])
                 self.setToolTip(t(f"{name}: {effects.shown(name, val)} (de {effects.shown(name, mx)}) · "
-                                "roda do mouse gira", f"{name}: {effects.shown(name, val)} (of {effects.shown(name, mx)}) · mouse wheel turns it"))
+                                "roda do mouse gira", f"{name}: {effects.shown(name, val)} (of {effects.shown(name, mx)}) · mouse wheel turns it")
+                                + (f"\n{tip}" if tip else ""))
             self.setCursor(Qt.SizeVerCursor)
         else:
             self.setToolTip(t("Clique para editar · arraste para trocar de lugar", "Click to edit · drag to move it")

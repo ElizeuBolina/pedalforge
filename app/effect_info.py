@@ -1,0 +1,175 @@
+"""What each effect is, for people: full name, type, description and what each knob does. The page Efeitos
+(app/effects_page.py) edits it; the editor shows it in tooltips.
+
+The defaults ship in effect_info.json, next to this file. The user's changes go in effect_info.json in the
+settings folder (settings.DIR) and are applied over the defaults, field by field. Both files are keyed by the
+name the pedal shows (Effect.name: "T Scream"), so one entry serves the G3 and the G5, and it also covers
+PedalForge's own effects (CabIR, NAM). A text can be a string or {"pt": ..., "en": ...}.
+
+The type is one of effects.CATS (without "thru"). When it is set it replaces the effect's category in the
+editor's catalogue (colour, filter chips and search), see apply()."""
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import effects, i18n, settings
+
+DEFAULTS = Path(__file__).resolve().with_name("effect_info.json")
+USER_NAME = "effect_info.json"
+TYPES = [c for c in effects.CATS if c != "thru"]
+
+_defaults = None
+_user = None
+
+
+def user_file():
+    return settings.DIR / USER_NAME
+
+
+def text(v):
+    """A stored text in the app's language ("" when missing)."""
+    if isinstance(v, dict):
+        return v.get(i18n.lang()) or v.get("pt") or v.get("en") or ""
+    return v or ""
+
+
+def defaults():
+    global _defaults
+    if _defaults is None:
+        try:
+            _defaults = json.loads(DEFAULTS.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _defaults = {}
+        _defaults.setdefault("params", {})
+        _defaults.setdefault("effects", {})
+    return _defaults
+
+
+def user():
+    """The user's changes: {"effects": {name: {"name", "type", "desc", "params": {knob: text}}}}."""
+    global _user
+    if _user is None:
+        try:
+            _user = json.loads(user_file().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _user = {}
+        if not isinstance(_user.get("effects"), dict):
+            _user["effects"] = {}
+    return _user
+
+
+def reload():
+    """Forgets what was read (tests, or after the file changed outside the app)."""
+    global _defaults, _user
+    _defaults = _user = None
+
+
+@dataclass
+class Info:
+    abbr: str                        # what the pedal shows (the key)
+    name: str                        # full name ("" if none)
+    type: str                        # a key of effects.CATS
+    desc: str
+    params: dict = field(default_factory=dict)   # {knob name: what it does}
+    edited: bool = False             # the user changed something of this effect
+
+    @property
+    def title(self):
+        """ "T Scream · Tube Screamer (Ibanez TS808)", or just the abbreviation."""
+        return f"{self.abbr} · {self.name}" if self.name and self.name != self.abbr else self.abbr
+
+
+def default_info(e):
+    """The shipped info of effect e (an effects.Effect), without the user's changes."""
+    d = defaults()
+    own = d["effects"].get(e.name) or {}
+    knobs = {}
+    for k, _mx, _df in e.params:
+        knobs[k] = text((own.get("params") or {}).get(k)) or text(d["params"].get(k))
+    typ = own.get("type") if own.get("type") in TYPES else e.cat
+    return Info(e.name, text(own.get("name")), typ, text(own.get("desc")), knobs)
+
+
+def get(e):
+    """The info of effect e: the defaults with the user's changes over them."""
+    info = default_info(e)
+    mine = user()["effects"].get(e.name)
+    if not mine:
+        return info
+    info.edited = True
+    if "name" in mine:
+        info.name = text(mine["name"])
+    if mine.get("type") in TYPES:
+        info.type = mine["type"]
+    if "desc" in mine:
+        info.desc = text(mine["desc"])
+    for k, v in (mine.get("params") or {}).items():
+        if k in info.params:
+            info.params[k] = text(v)
+    return info
+
+
+def save(e, name, typ, desc, params):
+    """Keeps what differs from the defaults for effect e (nothing left: the entry goes). Writes the file."""
+    base = default_info(e)
+    entry = {}
+    if name.strip() != base.name:
+        entry["name"] = name.strip()
+    if typ != base.type and typ in TYPES:
+        entry["type"] = typ
+    if desc.strip() != base.desc:
+        entry["desc"] = desc.strip()
+    knobs = {k: v.strip() for k, v in params.items() if k in base.params and v.strip() != base.params[k]}
+    if knobs:
+        entry["params"] = knobs
+    u = user()
+    if entry:
+        u["effects"][e.name] = entry
+    else:
+        u["effects"].pop(e.name, None)
+    _write(u)
+
+
+def reset(e):
+    """Back to the shipped info for effect e."""
+    u = user()
+    if u["effects"].pop(e.name, None) is not None:
+        _write(u)
+
+
+def _write(u):
+    f = user_file()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(u, indent=1, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(f)
+
+
+def apply(catalogue):
+    """The catalogue with the user's types: an effect whose type was changed gets it as its category
+    (a copy of the Effect: the loaded catalogue is shared). Empty effects keep theirs."""
+    mine = user()["effects"]
+    if not mine:
+        return catalogue
+    out = dict(catalogue)
+    for i, e in catalogue.items():
+        typ = (mine.get(e.name) or {}).get("type")
+        if typ in TYPES and typ != e.cat and not e.empty:
+            out[i] = effects.Effect(e.id, e.name, e.cost, e.params, typ, e.custom, e.hidden, e.zpedal)
+    return out
+
+
+def knob_tip(e, k):
+    """What knob k of effect e does ("" if nothing is written)."""
+    if k >= len(e.params):
+        return ""
+    return get(e).params.get(e.params[k][0], "")
+
+
+def effect_tip(e):
+    """Full name and description of effect e, for a tooltip ("" if nothing is written)."""
+    if e.empty:
+        return ""
+    info = get(e)
+    parts = [p for p in (info.name if info.name != e.name else "", info.desc) if p]
+    return "\n".join(parts)

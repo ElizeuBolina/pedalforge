@@ -1,0 +1,1185 @@
+{
+ "_about": "Reads the disassembly (g3/work/dis_2.10, from the official updater) and the firmware, and estimates, for each",
+ "effects": {
+  "0": {
+   "name": "M-Filter",
+   "code": 1976,
+   "art": 464,
+   "total": 2440,
+   "funcs": [
+    "0xc001fa60+668",
+    "0xc0023f08+60",
+    "0xc0043420+280",
+    "0xc0043538+28",
+    "0xc0043554+88",
+    "0xc00435ac+204",
+    "0xc0043678+88",
+    "0xc00436d0+152",
+    "0xc0043768+232",
+    "0xc0043850+36",
+    "0xc0043874+140"
+   ]
+  },
+  "1": {
+   "name": "TheVibe",
+   "code": 2812,
+   "art": 568,
+   "total": 3380,
+   "funcs": [
+    "0xc0023e54+60",
+    "0xc0031fa0+1856",
+    "0xc004f1e0+84",
+    "0xc004f234+96",
+    "0xc004f294+96",
+    "0xc004f2f4+92",
+    "0xc004f350+100",
+    "0xc004f3b4+152",
+    "0xc004f44c+96",
+    "0xc004f4ac+36",
+    "0xc004f4d0+144"
+   ]
+  },
+  "2": {
+   "name": "Z-Organ",
+   "code": 1584,
+   "art": 552,
+   "total": 2136,
+   "funcs": [
+    "0xc001dee0+512",
+    "0xc00489c0+100",
+    "0xc0048a24+96",
+    "0xc0048a84+52",
+    "0xc0048ab8+52",
+    "0xc0048aec+132",
+    "0xc0048b70+96",
+    "0xc0048bd0+92",
+    "0xc0048c2c+92",
+    "0xc0048c88+80",
+    "0xc0048cd8+84",
+    "0xc0048d2c+36",
+    "0xc0048d50+160"
+   ]
+  },
+  "3": {
+   "name": "Slicer",
+   "code": 2016,
+   "art": 544,
+   "total": 2560,
+   "funcs": [
+    "0xc0043de0+1248",
+    "0xc004bae0+236",
+    "0xc004bbcc+96",
+    "0xc004bc2c+28",
+    "0xc004bc48+152",
+    "0xc004bce0+84",
+    "0xc004bd34+36",
+    "0xc004bd58+136"
+   ]
+  },
+  "4": {
+   "name": "PhaseDly",
+   "code": 3508,
+   "art": 456,
+   "total": 3964,
+   "funcs": [
+    "0x1180eda0+2592",
+    "0xc003d170+132",
+    "0xc003d1f4+36",
+    "0xc003d218+136",
+    "0xc003d2a0+88",
+    "0xc003d334+144",
+    "0xc003d3c4+244",
+    "0xc003d4b8+136"
+   ]
+  },
+  "5": {
+   "name": "FilterDly",
+   "code": 3028,
+   "art": 488,
+   "total": 3516,
+   "funcs": [
+    "0xc002e3c0+2048",
+    "0xc003af30+152",
+    "0xc003afc8+132",
+    "0xc003b04c+36",
+    "0xc003b070+132",
+    "0xc003b0f4+92",
+    "0xc003b18c+140",
+    "0xc003b218+152",
+    "0xc003b2b0+144"
+   ]
+  },
+  "6": {
+   "name": "PitchDly",
+   "code": 2708,
+   "art": 584,
+   "total": 3292,
+   "funcs": [
+    "0xc0023e18+60",
+    "0xc0036380+1664",
+    "0xc00455f0+136",
+    "0xc0045678+188",
+    "0xc0045734+128",
+    "0xc00457b4+36",
+    "0xc00457d8+108",
+    "0xc0045844+92",
+    "0xc00458d8+144",
+    "0xc0045968+152"
+   ]
+  },
+  "7": {
+   "name": "StereoDly",
+   "code": 1056,
+   "art": 648,
+   "total": 1704,
+   "funcs": [
+    "0xc0023da4+116",
+    "0xc0031420+104",
+    "0xc00314e0+36",
+    "0xc0031504+76",
+    "0xc0031550+136",
+    "0xc00315d8+140",
+    "0xc0031664+16",
+    "0xc00316b0+144",
+    "0xc0031740+140",
+    "0xc00317cc+148"
+   ]
+  },
+  "8": {
+   "name": "BitCrush",
+   "code": 224,
+   "art": 512,
+   "total": 736,
+   "funcs": [
+    "0xc0023950+92",
+    "0xc0057620+68",
+    "0xc0064440+64"
+   ]
+  },
+  "9": {
+   "name": "Bomber",
+   "code": 1942,
+   "art": 440,
+   "total": 2382,
+   "funcs": [
+    "0xc0024284+60",
+    "0xc002cb40+482",
+    "0xc003b368+92",
+    "0xc003b3c4+28",
+    "0xc003b3e0+192",
+    "0xc003b4a0+452",
+    "0xc003b664+148",
+    "0xc003b6f8+88",
+    "0xc003b750+80",
+    "0xc003b7a0+80",
+    "0xc003b7f0+52",
+    "0xc003b824+36",
+    "0xc003b848+152"
+   ]
+  },
+  "10": {
+   "name": "DuoPhase",
+   "code": 2408,
+   "art": 568,
+   "total": 2976,
+   "funcs": [
+    "0xc00242f8+60",
+    "0xc0024370+144",
+    "0xc0040b20+108",
+    "0xc0040b8c+188",
+    "0xc0040dcc+100",
+    "0xc0040e30+100",
+    "0xc0040e94+140",
+    "0xc0040f20+132",
+    "0xc0040fa4+36",
+    "0xc0040fc8+152",
+    "0xc00442c0+1248"
+   ]
+  },
+  "11": {
+   "name": "MonoSynth",
+   "code": 1914,
+   "art": 600,
+   "total": 2514,
+   "funcs": [
+    "0xc0023fb8+60",
+    "0xc002dba0+830",
+    "0xc004a640+132",
+    "0xc004a6c4+336",
+    "0xc004a814+108",
+    "0xc004a880+88",
+    "0xc004a8d8+92",
+    "0xc004a934+92",
+    "0xc004a990+36",
+    "0xc004a9b4+140"
+   ]
+  },
+  "12": {
+   "name": "SeqFLTR",
+   "code": 2112,
+   "art": 480,
+   "total": 2592,
+   "funcs": [
+    "0xc00238c0+44",
+    "0xc003c480+1440",
+    "0xc004fc20+96",
+    "0xc004fc80+136",
+    "0xc004fde8+104",
+    "0xc004fe50+120",
+    "0xc004fec8+36",
+    "0xc004feec+136"
+   ]
+  },
+  "13": {
+   "name": "RndmFLTR",
+   "code": 1152,
+   "art": 672,
+   "total": 1824,
+   "funcs": [
+    "0xc003eb00+96",
+    "0xc003ec40+152",
+    "0xc003ecd8+168",
+    "0xc003ed80+204",
+    "0xc003ee4c+196",
+    "0xc003ef10+152",
+    "0xc003efa8+36",
+    "0xc003efcc+148"
+   ]
+  },
+  "14": {
+   "name": "WarpPhase",
+   "code": 1924,
+   "art": 1024,
+   "total": 2948,
+   "funcs": [
+    "0xc00242c0+56",
+    "0xc0039bc0+1536",
+    "0xc00566a0+68",
+    "0xc00567d8+104",
+    "0xc0056840+36",
+    "0xc0056864+124"
+   ]
+  },
+  "15": {
+   "name": "TrgHldDly",
+   "code": 2140,
+   "art": 568,
+   "total": 2708,
+   "funcs": [
+    "0xc00238ec+52",
+    "0xc0023920+48",
+    "0xc00447a0+1216",
+    "0xc004b620+136",
+    "0xc004b750+28",
+    "0xc004b76c+280",
+    "0xc004b884+92",
+    "0xc004b8e0+136",
+    "0xc004b968+36",
+    "0xc004b98c+116"
+   ]
+  },
+  "16": {
+   "name": "Cho+Dly",
+   "code": 1336,
+   "art": 688,
+   "total": 2024,
+   "funcs": [
+    "0xc003e708+104",
+    "0xc003e7b0+84",
+    "0xc003e804+36",
+    "0xc003e828+76",
+    "0xc003e874+92",
+    "0xc003e8d0+92",
+    "0xc003e92c+100",
+    "0xc003e990+136",
+    "0xc003ea18+232",
+    "0xc005b7e0+384"
+   ]
+  },
+  "17": {
+   "name": "Cho+Rev",
+   "code": 1748,
+   "art": 568,
+   "total": 2316,
+   "funcs": [
+    "0xc003a1c0+100",
+    "0xc003a224+48",
+    "0xc003a300+328",
+    "0xc003a448+100",
+    "0xc003a4ac+84",
+    "0xc003a500+36",
+    "0xc003a524+76",
+    "0xc003a570+92",
+    "0xc003a5cc+92",
+    "0xc003a628+376",
+    "0xc005a940+416"
+   ]
+  },
+  "18": {
+   "name": "Dly+Rev",
+   "code": 1828,
+   "art": 584,
+   "total": 2412,
+   "funcs": [
+    "0xc0023cb8+120",
+    "0xc00326e0+100",
+    "0xc00328ac+104",
+    "0xc00329c0+328",
+    "0xc0032b08+100",
+    "0xc0032b6c+36",
+    "0xc0032b90+80",
+    "0xc0032be0+96",
+    "0xc0032c40+136",
+    "0xc0032cc8+312",
+    "0xc005aae0+416"
+   ]
+  },
+  "19": {
+   "name": "Comp+Phsr",
+   "code": 588,
+   "art": 616,
+   "total": 1204,
+   "funcs": [
+    "0xc004690c+68",
+    "0xc005bc60+520"
+   ]
+  },
+  "20": {
+   "name": "Comp+AWah",
+   "code": 520,
+   "art": 680,
+   "total": 1200,
+   "funcs": [
+    "0xc0042aa8+44",
+    "0xc0042dcc+92",
+    "0xc005b960+384"
+   ]
+  },
+  "21": {
+   "name": "FLG+VCho",
+   "code": 1216,
+   "art": 552,
+   "total": 1768,
+   "funcs": [
+    "0xc00485a0+80",
+    "0xc00485f0+92",
+    "0xc004864c+124",
+    "0xc0048708+36",
+    "0xc004872c+92",
+    "0xc0048868+100",
+    "0xc00488cc+92",
+    "0xc0048928+152",
+    "0xc00597c0+448"
+   ]
+  },
+  "22": {
+   "name": "Comp+OD",
+   "code": 1184,
+   "art": 648,
+   "total": 1832,
+   "funcs": [
+    "0xc00505e0+116",
+    "0xc0050654+36",
+    "0xc0050678+72",
+    "0xc00506c0+64",
+    "0xc0050700+44",
+    "0xc005072c+72",
+    "0xc0050774+112",
+    "0xc00507e4+144",
+    "0xc0050874+140",
+    "0xc005bae0+384"
+   ]
+  },
+  "23": {
+   "name": "Comp",
+   "code": 732,
+   "art": 1024,
+   "total": 1756,
+   "funcs": [
+    "0xc0024158+60",
+    "0xc0054ce0+76",
+    "0xc0054d2c+160",
+    "0xc0054dcc+68",
+    "0xc0054e10+36",
+    "0xc0054e34+164",
+    "0xc0054ed8+104",
+    "0xc0064380+64"
+   ]
+  },
+  "24": {
+   "name": "RackComp",
+   "code": 0,
+   "art": 504,
+   "total": 504,
+   "funcs": []
+  },
+  "25": {
+   "name": "M Comp",
+   "code": 0,
+   "art": 1024,
+   "total": 1024,
+   "funcs": []
+  },
+  "26": {
+   "name": "SlowATTCK",
+   "code": 2176,
+   "art": 512,
+   "total": 2688,
+   "funcs": [
+    "0xc0037700+1632",
+    "0xc0057400+112",
+    "0xc0057470+96",
+    "0xc00574d0+36",
+    "0xc00574f4+28",
+    "0xc0057510+148",
+    "0xc00575a4+124"
+   ]
+  },
+  "27": {
+   "name": "ZNR",
+   "code": 1241,
+   "art": 552,
+   "total": 1793,
+   "funcs": [
+    "0xc0023e90+120",
+    "0xc003bec0+769",
+    "0xc005c560+80",
+    "0xc005c5b0+68",
+    "0xc005c5f4+44",
+    "0xc005c620+36",
+    "0xc005c644+124"
+   ]
+  },
+  "28": {
+   "name": "NoiseGate",
+   "code": 0,
+   "art": 704,
+   "total": 704,
+   "funcs": []
+  },
+  "29": {
+   "name": "DirtyGate",
+   "code": 0,
+   "art": 968,
+   "total": 968,
+   "funcs": []
+  },
+  "30": {
+   "name": "GraphicEQ",
+   "code": 0,
+   "art": 1024,
+   "total": 1024,
+   "funcs": []
+  },
+  "31": {
+   "name": "ParaEQ",
+   "code": 120,
+   "art": 864,
+   "total": 984,
+   "funcs": [
+    "0xc002420c+60",
+    "0xc0024248+60"
+   ]
+  },
+  "32": {
+   "name": "CombFLTR",
+   "code": 0,
+   "art": 440,
+   "total": 440,
+   "funcs": []
+  },
+  "33": {
+   "name": "AutoWah",
+   "code": 0,
+   "art": 584,
+   "total": 584,
+   "funcs": []
+  },
+  "34": {
+   "name": "Resonance",
+   "code": 0,
+   "art": 1024,
+   "total": 1024,
+   "funcs": []
+  },
+  "35": {
+   "name": "Step",
+   "code": 0,
+   "art": 1024,
+   "total": 1024,
+   "funcs": []
+  },
+  "36": {
+   "name": "Cry",
+   "code": 1888,
+   "art": 576,
+   "total": 2464,
+   "funcs": [
+    "0xc00478e0+176",
+    "0xc0047990+336",
+    "0xc0047ae0+112",
+    "0xc0047b50+36",
+    "0xc0047b74+96",
+    "0xc0047bd4+28",
+    "0xc0047bf0+152",
+    "0xc0047c88+152",
+    "0xc0051bc0+800"
+   ]
+  },
+  "37": {
+   "name": "Octave",
+   "code": 1732,
+   "art": 400,
+   "total": 2132,
+   "funcs": [
+    "0xc0036a00+1664",
+    "0xc0052da0+68"
+   ]
+  },
+  "38": {
+   "name": "Tremolo",
+   "code": 56,
+   "art": 472,
+   "total": 528,
+   "funcs": [
+    "0xc0024120+56"
+   ]
+  },
+  "39": {
+   "name": "Phaser",
+   "code": 636,
+   "art": 440,
+   "total": 1076,
+   "funcs": [
+    "0xc0050d04+36",
+    "0xc0050d28+68",
+    "0xc0050d6c+340",
+    "0xc0050ec0+128",
+    "0xc0064580+64"
+   ]
+  },
+  "40": {
+   "name": "RingMod",
+   "code": 0,
+   "art": 464,
+   "total": 464,
+   "funcs": []
+  },
+  "41": {
+   "name": "Chorus",
+   "code": 0,
+   "art": 536,
+   "total": 536,
+   "funcs": []
+  },
+  "42": {
+   "name": "Detune",
+   "code": 0,
+   "art": 592,
+   "total": 592,
+   "funcs": []
+  },
+  "43": {
+   "name": "VintageCE",
+   "code": 576,
+   "art": 632,
+   "total": 1208,
+   "funcs": [
+    "0xc00580a0+80",
+    "0xc00580f0+36",
+    "0xc0058114+96",
+    "0xc0058174+92",
+    "0xc00581d0+84",
+    "0xc0058224+124",
+    "0xc0064480+64"
+   ]
+  },
+  "44": {
+   "name": "StereoCho",
+   "code": 0,
+   "art": 584,
+   "total": 584,
+   "funcs": []
+  },
+  "45": {
+   "name": "Ensemble",
+   "code": 2056,
+   "art": 696,
+   "total": 2752,
+   "funcs": [
+    "0xc0048160+1088",
+    "0xc004e720+80",
+    "0xc004e770+252",
+    "0xc004e86c+152",
+    "0xc004e904+92",
+    "0xc004e960+36",
+    "0xc004e984+96",
+    "0xc004e9e4+92",
+    "0xc004ea40+168"
+   ]
+  },
+  "46": {
+   "name": "VinFLNGR",
+   "code": 0,
+   "art": 568,
+   "total": 568,
+   "funcs": []
+  },
+  "47": {
+   "name": "DynaFLNGR",
+   "code": 0,
+   "art": 488,
+   "total": 488,
+   "funcs": []
+  },
+  "48": {
+   "name": "Vibrato",
+   "code": 0,
+   "art": 552,
+   "total": 552,
+   "funcs": []
+  },
+  "49": {
+   "name": "PitchSHFT",
+   "code": 0,
+   "art": 472,
+   "total": 472,
+   "funcs": []
+  },
+  "50": {
+   "name": "BendCho",
+   "code": 2400,
+   "art": 568,
+   "total": 2968,
+   "funcs": [
+    "0xc003ca20+1440",
+    "0xc004c980+80",
+    "0xc004c9d0+60",
+    "0xc004ca0c+36",
+    "0xc004ca30+96",
+    "0xc004ca90+192",
+    "0xc004cb50+28",
+    "0xc004cb6c+188",
+    "0xc004cc28+152",
+    "0xc004ccc0+128"
+   ]
+  },
+  "51": {
+   "name": "MonoPitch",
+   "code": 0,
+   "art": 456,
+   "total": 456,
+   "funcs": []
+  },
+  "52": {
+   "name": "HPS",
+   "code": 120,
+   "art": 520,
+   "total": 640,
+   "funcs": [
+    "0xc00240a8+60",
+    "0xc00240e4+60"
+   ]
+  },
+  "53": {
+   "name": "Delay",
+   "code": 0,
+   "art": 576,
+   "total": 576,
+   "funcs": []
+  },
+  "54": {
+   "name": "TapeEcho",
+   "code": 744,
+   "art": 544,
+   "total": 1288,
+   "funcs": [
+    "0xc00412c0+36",
+    "0xc00412e4+132",
+    "0xc0041368+96",
+    "0xc0041404+136",
+    "0xc004148c+128",
+    "0xc004150c+152",
+    "0xc00645c0+64"
+   ]
+  },
+  "55": {
+   "name": "ModDelay",
+   "code": 0,
+   "art": 440,
+   "total": 440,
+   "funcs": []
+  },
+  "56": {
+   "name": "AnalogDly",
+   "code": 0,
+   "art": 552,
+   "total": 552,
+   "funcs": []
+  },
+  "57": {
+   "name": "ReverseDL",
+   "code": 1440,
+   "art": 512,
+   "total": 1952,
+   "funcs": [
+    "0xc0023d30+116",
+    "0xc003d760+36",
+    "0xc003d784+136",
+    "0xc003d848+144",
+    "0xc003d8d8+152",
+    "0xc003d970+132",
+    "0xc003d9f4+116",
+    "0xc0055d80+608"
+   ]
+  },
+  "58": {
+   "name": "MultiTapD",
+   "code": 112,
+   "art": 720,
+   "total": 832,
+   "funcs": [
+    "0xc0021fb4+112"
+   ]
+  },
+  "59": {
+   "name": "DynaDelay",
+   "code": 0,
+   "art": 1024,
+   "total": 1024,
+   "funcs": []
+  },
+  "60": {
+   "name": "Hall",
+   "code": 0,
+   "art": 432,
+   "total": 432,
+   "funcs": []
+  },
+  "61": {
+   "name": "Room",
+   "code": 0,
+   "art": 424,
+   "total": 424,
+   "funcs": []
+  },
+  "62": {
+   "name": "TiledRoom",
+   "code": 0,
+   "art": 480,
+   "total": 480,
+   "funcs": []
+  },
+  "63": {
+   "name": "Spring",
+   "code": 0,
+   "art": 600,
+   "total": 600,
+   "funcs": []
+  },
+  "64": {
+   "name": "Arena",
+   "code": 0,
+   "art": 472,
+   "total": 472,
+   "funcs": []
+  },
+  "65": {
+   "name": "EarlyRef",
+   "code": 92,
+   "art": 600,
+   "total": 692,
+   "funcs": [
+    "0xc0021830+92"
+   ]
+  },
+  "66": {
+   "name": "Air",
+   "code": 1376,
+   "art": 448,
+   "total": 1824,
+   "funcs": [
+    "0xc0050900+80",
+    "0xc0050950+272",
+    "0xc0050a60+88",
+    "0xc0050ab8+40",
+    "0xc0050ae0+96",
+    "0xc0050b40+88",
+    "0xc0050b98+136",
+    "0xc0056fa0+576"
+   ]
+  },
+  "67": {
+   "name": "PedalVx",
+   "code": 0,
+   "art": 624,
+   "total": 624,
+   "funcs": []
+  },
+  "68": {
+   "name": "PedalCry",
+   "code": 0,
+   "art": 672,
+   "total": 672,
+   "funcs": []
+  },
+  "69": {
+   "name": "PDL Pitch",
+   "code": 0,
+   "art": 496,
+   "total": 496,
+   "funcs": []
+  },
+  "70": {
+   "name": "PDL MnPit",
+   "code": 0,
+   "art": 512,
+   "total": 512,
+   "funcs": []
+  },
+  "71": {
+   "name": "Booster",
+   "code": 0,
+   "art": 416,
+   "total": 416,
+   "funcs": []
+  },
+  "72": {
+   "name": "OverDrive",
+   "code": 0,
+   "art": 424,
+   "total": 424,
+   "funcs": []
+  },
+  "73": {
+   "name": "T Scream",
+   "code": 0,
+   "art": 424,
+   "total": 424,
+   "funcs": []
+  },
+  "74": {
+   "name": "Governor",
+   "code": 0,
+   "art": 1024,
+   "total": 1024,
+   "funcs": []
+  },
+  "75": {
+   "name": "Dist+",
+   "code": 0,
+   "art": 384,
+   "total": 384,
+   "funcs": []
+  },
+  "76": {
+   "name": "Dist 1",
+   "code": 0,
+   "art": 720,
+   "total": 720,
+   "funcs": []
+  },
+  "77": {
+   "name": "Squeak",
+   "code": 0,
+   "art": 440,
+   "total": 440,
+   "funcs": []
+  },
+  "78": {
+   "name": "FuzzSmile",
+   "code": 0,
+   "art": 480,
+   "total": 480,
+   "funcs": []
+  },
+  "79": {
+   "name": "GreatMuff",
+   "code": 0,
+   "art": 512,
+   "total": 512,
+   "funcs": []
+  },
+  "80": {
+   "name": "MetalWRLD",
+   "code": 0,
+   "art": 840,
+   "total": 840,
+   "funcs": []
+  },
+  "81": {
+   "name": "HotBox",
+   "code": 0,
+   "art": 1024,
+   "total": 1024,
+   "funcs": []
+  },
+  "82": {
+   "name": "Z Wild",
+   "code": 0,
+   "art": 544,
+   "total": 544,
+   "funcs": []
+  },
+  "83": {
+   "name": "Lead",
+   "code": 0,
+   "art": 616,
+   "total": 616,
+   "funcs": []
+  },
+  "84": {
+   "name": "ExtremeDS",
+   "code": 0,
+   "art": 1024,
+   "total": 1024,
+   "funcs": []
+  },
+  "85": {
+   "name": "Aco.Sim",
+   "code": 0,
+   "art": 632,
+   "total": 632,
+   "funcs": []
+  },
+  "86": {
+   "name": "Z Clean",
+   "code": 0,
+   "art": 544,
+   "total": 544,
+   "funcs": []
+  },
+  "87": {
+   "name": "Z MP1",
+   "code": 0,
+   "art": 576,
+   "total": 576,
+   "funcs": []
+  },
+  "88": {
+   "name": "Z Bottom",
+   "code": 0,
+   "art": 416,
+   "total": 416,
+   "funcs": []
+  },
+  "89": {
+   "name": "Z Dream",
+   "code": 0,
+   "art": 464,
+   "total": 464,
+   "funcs": []
+  },
+  "90": {
+   "name": "Z Scream",
+   "code": 0,
+   "art": 528,
+   "total": 528,
+   "funcs": []
+  },
+  "91": {
+   "name": "Z Neos",
+   "code": 0,
+   "art": 712,
+   "total": 712,
+   "funcs": []
+  },
+  "92": {
+   "name": "FD COMBO",
+   "code": 0,
+   "art": 584,
+   "total": 584,
+   "funcs": []
+  },
+  "93": {
+   "name": "VX COMBO",
+   "code": 0,
+   "art": 584,
+   "total": 584,
+   "funcs": []
+  },
+  "94": {
+   "name": "US BLUES",
+   "code": 0,
+   "art": 760,
+   "total": 760,
+   "funcs": []
+  },
+  "95": {
+   "name": "BG CRUNCH",
+   "code": 0,
+   "art": 664,
+   "total": 664,
+   "funcs": []
+  },
+  "96": {
+   "name": "HW STACK",
+   "code": 0,
+   "art": 456,
+   "total": 456,
+   "funcs": []
+  },
+  "97": {
+   "name": "TANGERINE",
+   "code": 0,
+   "art": 544,
+   "total": 544,
+   "funcs": []
+  },
+  "98": {
+   "name": "MS CRUNCH",
+   "code": 0,
+   "art": 472,
+   "total": 472,
+   "funcs": []
+  },
+  "99": {
+   "name": "MS DRIVE",
+   "code": 0,
+   "art": 688,
+   "total": 688,
+   "funcs": []
+  },
+  "100": {
+   "name": "BG DRIVE",
+   "code": 0,
+   "art": 704,
+   "total": 704,
+   "funcs": []
+  },
+  "101": {
+   "name": "DZ DRIVE",
+   "code": 0,
+   "art": 536,
+   "total": 536,
+   "funcs": []
+  },
+  "102": {
+   "name": "TW ROCK",
+   "code": 0,
+   "art": 640,
+   "total": 640,
+   "funcs": []
+  },
+  "103": {
+   "name": "MATCH 30",
+   "code": 0,
+   "art": 792,
+   "total": 792,
+   "funcs": []
+  },
+  "104": {
+   "name": "FD VIBRO",
+   "code": 0,
+   "art": 640,
+   "total": 640,
+   "funcs": []
+  },
+  "105": {
+   "name": "HD Reverb",
+   "code": 3508,
+   "art": 456,
+   "total": 3964,
+   "funcs": [
+    "0x1180f7c0+2528",
+    "0xc0033c70+136",
+    "0xc0033d68+252",
+    "0xc0033e64+36",
+    "0xc0034058+92",
+    "0xc00340b4+100",
+    "0xc0034154+196",
+    "0xc0034218+124",
+    "0xc0034294+44"
+   ]
+  },
+  "106": {
+   "name": "Flanger",
+   "code": 720,
+   "art": 416,
+   "total": 1136,
+   "funcs": [
+    "0xc004e380+116",
+    "0xc004e504+36",
+    "0xc004e528+96",
+    "0xc004e588+120",
+    "0xc004e600+80",
+    "0xc004e650+96",
+    "0xc004e6b0+112",
+    "0xc0064400+64"
+   ]
+  },
+  "107": {
+   "name": "THRU",
+   "code": 64,
+   "art": 1024,
+   "total": 1088,
+   "funcs": [
+    "0xc0063780+12",
+    "0xc006378c+52"
+   ]
+  },
+  "108": {
+   "name": "TONE CITY",
+   "code": 0,
+   "art": 544,
+   "total": 544,
+   "funcs": []
+  },
+  "109": {
+   "name": "B-BREAKER",
+   "code": 0,
+   "art": 664,
+   "total": 664,
+   "funcs": []
+  },
+  "110": {
+   "name": "BGN DRIVE",
+   "code": 0,
+   "art": 600,
+   "total": 600,
+   "funcs": []
+  },
+  "111": {
+   "name": "DELUXE-R",
+   "code": 0,
+   "art": 584,
+   "total": 584,
+   "funcs": []
+  },
+  "112": {
+   "name": "ALIEN",
+   "code": 0,
+   "art": 544,
+   "total": 544,
+   "funcs": []
+  },
+  "113": {
+   "name": "REVO-1",
+   "code": 0,
+   "art": 560,
+   "total": 560,
+   "funcs": []
+  },
+  "114": {
+   "name": "CAR DRIVE",
+   "code": 0,
+   "art": 616,
+   "total": 616,
+   "funcs": []
+  },
+  "115": {
+   "name": "MS 1959",
+   "code": 0,
+   "art": 624,
+   "total": 624,
+   "funcs": []
+  },
+  "116": {
+   "name": "VX JMI",
+   "code": 0,
+   "art": 576,
+   "total": 576,
+   "funcs": []
+  }
+ }
+}

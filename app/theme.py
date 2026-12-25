@@ -131,6 +131,12 @@ QPushButton#chip:checked {{ border-color: {ACCENT}; background: {ACCENT_BG}; }}
 QListWidget#library {{ outline: none; }}
 QListWidget#library::item {{ padding: 6px 6px; border-radius: 6px; }}
 QListWidget#library::item:hover {{ background: #26282e; }}
+QTreeWidget#fxTree, QTableWidget#fxParams {{ background: {PANEL2}; alternate-background-color: #202228; color: {TEXT}; border: 1px solid {BORDER2}; border-radius: 6px; outline: none; gridline-color: #2a2d34; }}
+QTreeWidget#fxTree::item {{ padding: 3px 2px; }}
+QTreeWidget#fxTree::item:selected, QTableWidget#fxParams::item:selected {{ background: {ACCENT_BG}; color: #ffe0a8; }}
+QTreeWidget#fxTree::item:hover:!selected {{ background: #26282e; }}
+QHeaderView::section {{ background: {PANEL}; color: {TEXT2}; border: none; border-bottom: 1px solid {BORDER2}; padding: 5px 6px; }}
+QTableWidget#fxParams QLineEdit {{ padding: 2px 4px; border-radius: 3px; }}
 QSlider::groove:horizontal {{ height: 4px; background: #33363e; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 2px; }}
 QSlider::handle:horizontal {{ width: 14px; height: 14px; margin: -6px 0; border-radius: 7px; background: #f4f5f7; border: 2px solid {ACCENT}; }}
