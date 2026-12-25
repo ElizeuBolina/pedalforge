@@ -43,6 +43,11 @@ By default the LAST new section is zero-padded so the image ends exactly at
 0xF3000: F11 (ending at 0xF2108) hung the bootloader at "Now Writing", and the same image
 padded to 0xF3000 (F11b) flashed fine (work diary 29/11). --no-pad turns this off.
 
+Shorter section (--replace-section ADDRESS=file.bin): the existing SectionLoad that starts at
+ADDRESS gets file.bin as its data, which must not be longer than the original (only section 17,
+the rhythm's sounds, is accepted: g3_rhythm.py). The flash saved goes to the new sections; it
+needs at least one --new-section, so the image still ends at 0xF3000.
+
 Usage:
     python g3_rebuild_image.py <updater.exe> <output_dir> [--cab 15=cab.json] [--label-cab15]
         [--label 14=IR/OR/4x12]
@@ -69,6 +74,7 @@ NEUTRAL_CAB = 22
 FREE_RAM = (0xC00D8240, 0xC0110000)
 FLASH_IMAGE, FLASH_MARGIN, FLASH_PRESETS = 0x25000, 0xF3000, 0xF4000
 AIS_SECTION_LOAD, AIS_JUMP_CLOSE = 0x58535901, 0x58535906
+REPLACEABLE = {0xC0110000: 90172}         # section 17: the rhythm's drum sounds (g3_rhythm.py)
 
 # CAB 15 label: (address, old bytes, new bytes)
 CAB_NAMES = 0xC00D47D8
@@ -120,6 +126,8 @@ def main():
                     help="json: list of {addr, before, after, desc}; checks 'before' byte by byte")
     ap.add_argument("--new-section", action="append", default=[],
                     help="ADDRESS=file.bin: extra SectionLoad before JumpClose (FREE_RAM window)")
+    ap.add_argument("--replace-section", action="append", default=[],
+                    help="ADDRESS=file.bin: shorter data for the existing section at ADDRESS (section 17 only)")
     ap.add_argument("--no-pad", action="store_true",
                     help="does not zero-pad the last new section up to the 0xF3000 end (NOT recommended)")
     ap.add_argument("--no-margin", action="store_true",
@@ -127,6 +135,8 @@ def main():
     a = ap.parse_args()
     if not a.cab and not a.label_cab15 and not a.label and not a.changes and not a.new_section:
         sys.exit("nothing to do: use --cab, --label-cab15, --label, --changes and/or --new-section")
+    if a.replace_section and not a.new_section:
+        sys.exit("--replace-section needs a --new-section (the image must still end at 0xF3000)")
     if a.new_section and a.exe:
         sys.exit("--new-section grows the image: flash it with loader/update.py (no --exe)")
 
@@ -269,6 +279,29 @@ def main():
             if lin != lin0:
                 sys.exit(f"label of CAB {k} changed without being requested: {lin0} -> {lin}")
 
+    replaced = []
+    for spec in a.replace_section:                              # shorter data for an existing section
+        ad_s, fname = spec.split("=", 1)
+        ad, data = int(ad_s, 16), Path(fname).read_bytes()
+        cur = Mem.from_ais(bytes(new))
+        idx = next((i for i, a0, _ in cur.secs if a0 == ad), None)
+        if idx is None or REPLACEABLE.get(ad) is None:
+            sys.exit(f"--replace-section {spec}: not a replaceable section")
+        old_len = next(len(d) for i, _, d in cur.secs if i == idx)
+        if old_len != REPLACEABLE[ad] or not data or len(data) > old_len or len(data) % 4:
+            sys.exit(f"--replace-section {spec}: {len(data)} B for a section of {old_len} B")
+        fo = cur.file_off[idx]
+        if struct.unpack_from("<III", new, fo - 12) != (AIS_SECTION_LOAD, ad, old_len):
+            sys.exit(f"--replace-section {spec}: SectionLoad header not found")
+        new = bytearray(bytes(new[:fo - 12]) + struct.pack("<III", AIS_SECTION_LOAD, ad, len(data)) + data
+                        + bytes(new[fo + old_len:]))
+        if Mem.from_ais(bytes(new)).raw(ad, len(data)) != data:
+            sys.exit(f"--replace-section {spec}: read back different; aborted")
+        replaced.append(dict(addr=hex(ad), old_size=old_len, size=len(data), filename=str(fname), sha256=sha(data)))
+        print(f"section {ad:#x}: {old_len} -> {len(data)} B ({old_len - len(data)} B of flash freed)")
+    if replaced:
+        m2 = Mem.from_ais(bytes(new))
+
     new_secs = []
     if a.new_section:                                           # extra SectionLoad before the JumpClose
         jc = len(new) - 8
@@ -278,20 +311,37 @@ def main():
         occupied = [(a0, a0 + len(d)) for _, a0, d in m2.secs]
         block = bytearray()
         read_secs = [Path(sp.split("=", 1)[1]).read_bytes() for sp in a.new_section]
+        specs = list(a.new_section)
+        fillers = set()
         if not a.no_pad:                                # fixed end at 0xF3000 (work diary 29/11)
             total = jc + sum(12 + len(x) for x in read_secs) + 8
             short = FLASH_MARGIN - FLASH_IMAGE - total
             if short < 0:
                 sys.exit(f"new sections too large: {-short} B past the 0xF3000 end")
+            for r in replaced:                          # zeros where the cut data was (RAM nobody else uses)
+                cap = r["old_size"] - r["size"]
+                fill = min(short - 12, cap) & ~3
+                if fill > 0:
+                    ad = int(r["addr"], 16) + r["size"]
+                    specs.insert(0, f"{ad:X}=(zeros)")
+                    read_secs.insert(0, bytes(fill))
+                    fillers.add(ad)
+                    short -= 12 + fill
+                    print(f"filler section {ad:#x}..{ad + fill:#x}: {fill} B of zeros where the cut data was")
             read_secs[-1] = read_secs[-1] + bytes(short)
             print(f"last new section padded with {short} B of zeros (image ends at {FLASH_MARGIN:#x})")
-        for spec, data in zip(a.new_section, read_secs):
+        for spec, data in zip(specs, read_secs):
             ad_s, fname = spec.split("=", 1)
             ad = int(ad_s, 16)
             end = ad + len(data)
             if not data or ad % 4 or len(data) % 4:
                 sys.exit(f"--new-section {spec}: address and size must be multiples of 4 (and > 0)")
-            if not (FREE_RAM[0] <= ad and end <= FREE_RAM[1]):
+            if ad in fillers:
+                if any(r["addr"] == hex(ad - r["size"]) and end <= ad - r["size"] + r["old_size"] for r in replaced):
+                    pass
+                else:
+                    sys.exit(f"filler {spec}: outside the cut section")
+            elif not (FREE_RAM[0] <= ad and end <= FREE_RAM[1]):
                 sys.exit(f"--new-section {spec}: {ad:#x}..{end:#x} outside the free window "
                          f"{FREE_RAM[0]:#x}..{FREE_RAM[1]:#x}")
             if any(ad < e and s < end for s, e in occupied):
@@ -334,7 +384,7 @@ def main():
                modified_bin=sha(bytes(new)), modified_exe=sha(bytes(new_exe)) if a.exe else None,
                pe_checksum_original=hex(pe.OPTIONAL_HEADER.CheckSum),
                bytes_changed=len(diff), patches=patches,
-               new_sections=new_secs, bin_size=len(new),
+               new_sections=new_secs, replaced_sections=replaced, bin_size=len(new),
                flash_end_addr=hex(FLASH_IMAGE + len(new)))
     (out / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
     print(json.dumps(report, indent=1, ensure_ascii=False))

@@ -113,15 +113,17 @@ class Model:
         o = len(self.prefix) + 2 * total_taps
         return self.sec_lo + o + (-o % 4)
 
-    def space(self, taps, art=ESTIMATED_ART):
-        """New section usage for a list of tap counts."""
+    def space(self, taps, art=ESTIMATED_ART, limit=None):
+        """New section usage for a list of tap counts. limit: the section's room when it is not
+        sec_tam (G3 without the rhythm's sounds: cabir_limit)."""
+        limit = limit or self.sec_tam
         fixed = len(self.prefix)
         samples = 2 * sum(taps)
         align = -(fixed + samples) % 4
         art_t = art + (-art % 4)
         total = fixed + samples + align + art_t
-        return dict(limit=self.sec_tam, fixed=fixed, samples=samples, art=art_t + align,
-                    per_ir=[2 * p for p in taps], total=total, free=self.sec_tam - total,
+        return dict(limit=limit, fixed=fixed, samples=samples, art=art_t + align,
+                    per_ir=[2 * p for p in taps], total=total, free=limit - total,
                     code=len(self.code), code_limit=self.code_limit - self.code_addr)
 
 
@@ -502,7 +504,16 @@ def knobs_for(n_irs, path=DEFAULT_KNOBS):
     return kn
 
 
-def _process_irs(project, model, art, log):
+def cabir_limit(pedal_id, rhythm):
+    """Room of the CabIR section: larger on a G3 image without the rhythm's sounds (g3_rhythm.py),
+    whose flash goes to the new sections; None = the model's own."""
+    if pedal_id != "g3" or not rhythm:
+        return None
+    import g3_rhythm as rh
+    return rh.CABIR_LIMIT
+
+
+def _process_irs(project, model, art, log, limit=None):
     """Processes the project's IRs and checks the space. Returns [(q, scale, lines)]."""
     proc = []
     for k, ir in enumerate(project.irs):
@@ -510,17 +521,19 @@ def _process_irs(project, model, art, log):
         proc.append((r["q"], r["scl"], tuple(ir.lines)))
         log(t("IR {k}: {filename} -> {taps} pontos, '{name}', cauda cortada {tail_cut:.2f}%", k=k,
               filename=ir.file_name(), taps=ir.taps, name=" / ".join(ir.lines), tail_cut=r["tail_pct"]))
-    room = model.space([len(q) for q, _, _ in proc], len(art))
+    room = model.space([len(q) for q, _, _ in proc], len(art), limit)
     if room["free"] < 0:
         raise ValueError(t("nao cabe: faltam {n} B na secao nova", n=-room["free"]))
     return proc, room
 
 
-def generate(fw, project, output, model=None, fits=None, log=print, editshare=None, cabir_host=9, boost=False):
+def generate(fw, project, output, model=None, fits=None, log=print, editshare=None, cabir_host=9, boost=False,
+             tuner=False, rhythm=False):
     """Generates <output>/bin_resource_mod.bin for fw.pedal. fits: {n_cab: fit_cab result} already
     computed (missing ones are computed here). editshare: an Edit&Share folder the user chose
     (else it is looked up). boost: G3 with the unlocked processing (372 MHz, g3_clock372.py).
-    Returns the path of the .bin."""
+    tuner: G3 with the steadier tuner (g3_tuner.py). rhythm: G3 without the rhythm's drum sounds,
+    metronome kept (g3_rhythm.py). Returns the path of the .bin."""
     pedal = fw.pedal
     model = model or fw.model()
     output = Path(output).resolve()
@@ -536,7 +549,7 @@ def generate(fw, project, output, model=None, fits=None, log=print, editshare=No
     if project.irs and pedal.id == "g3":
         from build_cabir_section import entry_changes
         art = fw.art()
-        proc, room = _process_irs(project, model, art, log)
+        proc, room = _process_irs(project, model, art, log, cabir_limit(pedal.id, rhythm))
         sec = model.build_section(proc, art)
         if len(sec) != room["total"]:
             raise ValueError("section size differs from the computed one")
@@ -550,7 +563,7 @@ def generate(fw, project, output, model=None, fits=None, log=print, editshare=No
         sec_len = len(sec)
         args += ["--changes", str(tmp / "cabir.json"),
                  "--new-section", f"{model.sec_lo:X}={tmp / 'section.bin'}"]
-        log(t("secao nova: {n} de {size} B ({free} B livres)", n=len(sec), size=model.sec_tam, free=room["free"]))
+        log(t("secao nova: {n} de {size} B ({free} B livres)", n=len(sec), size=room["limit"], free=room["free"]))
     elif project.irs:                                            # G5: g5_image.py builds the section and the patches
         _, room = _process_irs(project, model, b"", log)
         Project(irs=project.irs).save(tmp / "cabir_irs.json")
@@ -573,9 +586,10 @@ def generate(fw, project, output, model=None, fits=None, log=print, editshare=No
                 raise ValueError(t("rotulo do CAB {n}: {error}", n=n, error=error or t(
                     "textos que nao existem no firmware: {texts}", texts=", ".join(missing))))
             args += ["--label", f"{n}={'/'.join(swap.label)}"]
-    if boost and pedal.id == "g3":
+    if (boost or tuner or rhythm) and pedal.id == "g3":
         from build_cabir_section import SEC_SIZE
-        args = _boost_args(fw, SEC_SIZE - sec_len, tmp, log) + args
+        args = _g3_extra_args(fw, SEC_SIZE - sec_len, tmp, log, boost=boost, tuner=tuner, rhythm=rhythm,
+                              has_section=bool(sec_len)) + args
     _run_builder(fw, output, args, log)
     project.save(output / "loader_project.json")
     if project.irs and cabir_host != 9:
@@ -608,6 +622,58 @@ def _boost_args(fw, flash_free, tmp, log, nam_alts=None):
         (tmp / "clock372.bin").write_bytes(data)
         args += ["--new-section", f"{addr:X}={tmp / 'clock372.bin'}"]
     log(t("processamento liberado: {mhz} MHz, limite de DSP {limit:g}", mhz=ck.MHZ, limit=ck.LIMIT))
+    return args
+
+
+def _tuner_args(fw, flash_free, tmp, log):
+    """Builder arguments for the G3's steadier tuner (g3_tuner.py): the branch patch and its new
+    section. They go before the other new sections (the last one is padded to the end of the flash)."""
+    import g3_tuner as tu
+    try:
+        alts, secs = tu.plan(fw.mem, flash_free)
+    except ValueError:
+        raise ValueError(t("sem espaço para o afinador melhorado ({n} B): use um IR a menos ou IRs mais curtos",
+                           n=tu.SECTION_COST)) from None
+    (tmp / "tuner.json").write_text(json.dumps(alts, indent=1), encoding="utf-8")
+    args = ["--changes", str(tmp / "tuner.json")]
+    for addr, data in secs:
+        (tmp / "tuner.bin").write_bytes(data)
+        args += ["--new-section", f"{addr:X}={tmp / 'tuner.bin'}"]
+    log(t("afinador melhorado: verde estável (1,7 / 3,5 cents) e relógio no visor"))
+    return args
+
+
+def _rhythm_args(fw, tmp, log):
+    """Builder arguments for the G3 without the rhythm's drum sounds (g3_rhythm.py): the 5 sounds
+    point at the click, and section 17 keeps only the click."""
+    import g3_rhythm as rh
+    (tmp / "rhythm.json").write_text(json.dumps(rh.changes(fw.mem), indent=1), encoding="utf-8")
+    (tmp / "click.bin").write_bytes(rh.click_section(fw.mem))
+    log(t("ritmo sem bateria: o metrônomo toca um clique ({n} B de flash liberados)", n=rh.FREED))
+    return ["--changes", str(tmp / "rhythm.json"), "--replace-section", f"{rh.SEC17:X}={tmp / 'click.bin'}"]
+
+
+def _g3_extra_args(fw, flash_free, tmp, log, boost=False, tuner=False, nam_alts=None, rhythm=False,
+                   has_section=True):
+    """Arguments of the G3's optional modes (372 MHz, steadier tuner, no rhythm sounds), each
+    checked against the flash left by the others. has_section: the image has a new section of
+    its own (CabIR / NAM). The room freed by rhythm needs some new section to pad to 0xF3000: that
+    one, the tuner's or the 372 MHz hook's (which always gets its own with the room freed)."""
+    args = []
+    if rhythm and (has_section or tuner or boost):
+        import g3_rhythm as rh
+        flash_free += rh.FREED
+        args += _rhythm_args(fw, tmp, log)
+    elif rhythm:
+        log(t("ritmo mantido: a imagem não tem seção nova para usar o espaço"))
+    if boost:
+        b = _boost_args(fw, flash_free, tmp, log, nam_alts=nam_alts)
+        if "--new-section" in b:
+            import g3_clock372 as ck
+            flash_free -= ck.SECTION_COST
+        args += b
+    if tuner:
+        args = _tuner_args(fw, flash_free, tmp, log) + args
     return args
 
 
@@ -767,7 +833,8 @@ def nam_space(n_irs):
     return dict(total=len(tpl["section"]) // 2, limit=bn.SEC_SIZE)
 
 
-def generate_nam(fw, nam, output, pool=None, cache_dir=None, log=print, cabir_irs=None, boost=False):
+def generate_nam(fw, nam, output, pool=None, cache_dir=None, log=print, cabir_irs=None, boost=False, tuner=False,
+                 rhythm=False):
     """Generates <output>/bin_resource_mod.bin with the NAM capture in place of the Bomber (G3 2.10),
     from the shipped template: no compiler. On the G5 the NAM goes in nam.host and, with
     nam.with_cabir, CabIR (cabir_irs: [IR], up to CABIR_WITH_NAM) in nam.cabir_host.
@@ -828,8 +895,9 @@ def generate_nam(fw, nam, output, pool=None, cache_dir=None, log=print, cabir_ir
     (tmp / "nam.json").write_text(json.dumps(alts, indent=1), encoding="utf-8")
     (tmp / "section.bin").write_bytes(sec)
     args = ["--changes", str(tmp / "nam.json"), "--new-section", f"{bn.SEC_LO:X}={tmp / 'section.bin'}"]
-    if boost:
-        args = _boost_args(fw, bn.SEC_SIZE - len(sec), tmp, log, nam_alts=alts) + args
+    if boost or tuner or rhythm:
+        args = _g3_extra_args(fw, bn.SEC_SIZE - len(sec), tmp, log, boost=boost, tuner=tuner, nam_alts=alts,
+                              rhythm=rhythm) + args
     _run_builder(fw, output, args, log)
     nam.save(output / "nam_project.json")
     return output / "bin_resource_mod.bin", dict(info, cost=cost, option=nam.option, irs=[i["name"] for i in irs],

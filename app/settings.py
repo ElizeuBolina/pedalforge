@@ -29,6 +29,8 @@ DEFAULTS = {
     "editshare_path": "",                # Edit&Share resources folder, when not found by itself
     "dsp_limit": 210.0, "dsp_warn": 190.0, "dsp_bad": 210.0,
     "g3_boost": False,                   # G3 "unlocked processing": images at 372 MHz and the editor's limit 210 -> 260
+    "g3_tuner": False,                   # G3 improved tuner (g3/g3_tuner.py) in the images PedalForge builds
+    "g3_no_rhythm": False,               # G3 without the rhythm's drum sounds, metronome kept (g3/g3_rhythm.py)
     "wheel_step": "normal",              # normal (1, or ~1% on delay times) | fine (always 1)
     "wheel_invert": False,
     "live_edit": True,                   # changes play on the pedal at once

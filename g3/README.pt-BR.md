@@ -91,6 +91,21 @@ O DSP da G3 é um **TMS320C6745BPTP3**: grau de velocidade 3, especificado pela 
 
 O gancho vai numa seção AIS própria em `0xC0100000` quando sobram 300 B na flash; senão (imagem NAM com 5 IRs), depois dos gabinetes no fim da área de código do Bomber. Os dois foram gravados e conferidos numa G3 (07–08/12/2026): orçamento de 8.435 ciclos/amostra (= a G5), boot, botões, tela, som, NAM + 5 IRs e CabIR OK; cadeias de 236,55, 248,85, 259,57 e NAM + HW STACK (255,56) tocaram limpo, e um terceiro amp de 89,43 (268,29) foi recusado. Ligado, o CabIR cabe 4 IRs de 1024 pontos.
 
+## Afinador melhorado
+
+O afinador da Zoom faz a média do período em ~100 ms e acende o verde abaixo de 1,7 cent sem histerese, então perto da afinação (principalmente nas cordas graves) ele fica trocando entre verde e vermelho. Com **Afinador melhorado na G3** ligado (Configurações), o `g3_tuner.py` acrescenta à imagem uma seção nova em `0xC0105000` (3.872 B, já montada em [`tuner/tuner.bin`](tuner/); fonte `tuner.c`, `gauge.c` e as entradas `.asm`, refeita com `tuner/build_tuner.py` e o compilador C6000 8.3 da TI) e dois patches:
+
+- o código de desvio da tarefa do afinador (`0xC0025F80`) desvia para `tuner_pos`: a leitura em cents é suavizada (recomeça numa troca de nota ou num salto de mais de 12 cents), a primeira leitura depois de recomeçar (o ataque da palhetada) é ignorada, e o verde acende abaixo de 1,7 cent e só apaga acima de 3,5 cents;
+- a tela do afinador (`0xC00145EC`) chama `gauge_draw`: no modo cromático o visor do meio mostra um relógio de -50 a +50 cents com a nota e a oitava, a frequência em Hz (pela calibração, 435–445 Hz) e os cents. GUITAR, OPEN e DADGAD mantêm a tela da Zoom.
+
+Gravado e conferido numa G3 (22/12/2026), com 372 MHz ligado.
+
+## Ritmo sem bateria
+
+Os 5 sons do ritmo (bumbo, caixa, chimbal fechado e aberto, clique) ocupam a seção 17 (`0xC0110000`, 90.172 B). Com **Tirar a bateria do ritmo da G3** ligado (Configurações), o `g3_rhythm.py` aponta as 5 entradas da tabela de sons (registro `.cinit` em `0xC00D5D50`) para o clique e o `g3_rebuild_image.py --replace-section` corta a seção 17 para só o clique (2.768 B). O metrônomo (padrões GUIDE e Metro) e todos os outros padrões tocam o clique; o código da Zoom não muda.
+
+Os 87.404 B liberados vão para as seções novas: a janela do CabIR cresce para 32 KB (até 10 IRs de 1024 pontos, com 372 MHz e o afinador). A imagem continua terminando em `0xF3000`: o enchimento de zeros vai numa seção na RAM que os sons cortados usavam. Para ter a bateria de volta, desligue, gere e grave de novo. Montado e conferido sem a pedaleira (5 e 10 IRs de 1024 com 372 MHz e o afinador); **ainda não gravado**.
+
 ## Scripts
 
 | Script | Função |
@@ -100,7 +115,8 @@ O gancho vai numa seção AIS própria em `0xC0100000` quando sobram 300 B na fl
 | `g3_extract.py` | Extrai do updater as seções do firmware e o catálogo de efeitos. |
 | `g3_map_effects.py` | Mapa dos efeitos (descritores, parâmetros, código); classe `Mem` usada pelos outros scripts. |
 | `ais_parse.py` | Lê um stream AIS (formato de boot do DSP). |
-| `g3_rebuild_image.py` | Aplica alterações (CABs, rótulos, JSON de patches, seção nova) e gera o `.bin`. |
+| `g3_rebuild_image.py` | Aplica alterações (CABs, rótulos, JSON de patches, seção nova, seção 17 menor) e gera o `.bin`. |
+| `g3_clock372.py` / `g3_tuner.py` / `g3_rhythm.py` | Os modos opcionais: 372 MHz, afinador melhorado (`tuner/`), ritmo sem bateria. |
 | `g3_check_dump.py` | Confere um dump da flash (CH341A) depois de uma gravação. |
 | `g3_cab_response.py` | Resposta em frequência dos CABs originais. |
 | `g3_cab_fit.py` | Ajusta um IR aos biquads de um CAB (substituição só de dados). |

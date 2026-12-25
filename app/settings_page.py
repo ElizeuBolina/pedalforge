@@ -247,6 +247,29 @@ class SettingsPage(QWidget):
                             "G3's chip is the G5's and TI rates it up to 375 MHz, but this is not Zoom's: use it at your own "
                             "risk. The editor counts 260 when the last image flashed on the G3 has this on. To go back, turn it off, "
                             "build and flash again, or flash the original firmware."), "faint", wrap=True))
+        v.addWidget(self._check(t("Afinador melhorado na G3 (verde estável e relógio no visor)", "Improved tuner on the G3 (steady green and a gauge on the display)"),
+                                "g3_tuner", None))
+        v.addWidget(label(t("As imagens da G3 geradas pelo PedalForge trocam o afinador: a leitura é suavizada e o verde "
+                            "acende com menos de 1,7 cent e só apaga acima de 3,5 cents, em vez de piscar perto da afinação "
+                            "(principalmente nas cordas graves). No modo cromático, o visor do meio mostra um relógio de "
+                            "-50 a +50 cents, com a nota, os cents e a frequência. Usa cerca de 3,9 KB da flash: com muitos IRs, use um "
+                            "IR a menos ou IRs mais curtos.",
+                            "The G3 images PedalForge builds change the tuner: the reading is smoothed and green comes on "
+                            "below 1.7 cent and only goes off above 3.5 cents, instead of flickering near the pitch (mostly "
+                            "on low strings). In chromatic mode the middle display shows a gauge from -50 to +50 cents, "
+                            "with the note, the cents and the frequency. Uses about 3.9 KB of flash: with many IRs, use one IR less or "
+                            "shorter IRs."), "faint", wrap=True))
+        v.addWidget(self._check(t("Tirar a bateria do ritmo da G3 (mantém o metrônomo, com clique)",
+                                  "Remove the drums from the G3's rhythm (keeps the metronome, as a click)"),
+                                "g3_no_rhythm", None))
+        v.addWidget(label(t("Os 5 sons de bateria do ritmo ocupam 88 KB da flash. Com isto, as imagens da G3 guardam só o "
+                            "clique: o metrônomo (padrões GUIDE e Metro) e todos os outros padrões tocam o clique. O espaço "
+                            "liberado vai para o CabIR (até 10 IRs de 1024 pontos) e para o que vier depois. Para ter a "
+                            "bateria de volta, desligue, gere e grave de novo.",
+                            "The rhythm's 5 drum sounds take 88 KB of flash. With this on, the G3 images keep only the "
+                            "click: the metronome (GUIDE and Metro patterns) and every other pattern play the click. The "
+                            "room goes to CabIR (up to 10 IRs of 1024 taps) and to what comes later. To get the drums "
+                            "back, turn it off, build and flash again."), "faint", wrap=True))
 
         box = QFrame()
         box.setObjectName("subcard")

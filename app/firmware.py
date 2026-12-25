@@ -2178,7 +2178,8 @@ class FirmwarePage(QWidget):
     # ------------------------------------------------------------ space, summary and the flash panel
     def _space(self):
         art = len(self.fw.art()) if self.fw is not None and self.fw._art is not None else core.estimated_art(self.pedal)
-        return self.model().space([ir.taps for ir in self.project.irs], art)
+        return self.model().space([ir.taps for ir in self.project.irs], art,
+                                  core.cabir_limit(self.pedal.id, bool(self.win.cfg.get("g3_no_rhythm"))))
 
     def _summary_text(self):
         if self.mode == "nam":
@@ -2606,6 +2607,13 @@ class FirmwarePage(QWidget):
         if boost:
             self.log_write(t("processamento liberado ligado (Configurações): 372 MHz, limite 260",
                              "unlocked processing on (Settings): 372 MHz, limit 260"))
+        tuner = self.pedal.id == "g3" and bool(self.win.cfg.get("g3_tuner"))   # Configurações: afinador estável
+        if tuner:
+            self.log_write(t("afinador melhorado ligado (Configurações)", "improved tuner on (Settings)"))
+        rhythm = self.pedal.id == "g3" and bool(self.win.cfg.get("g3_no_rhythm"))   # Configurações: sem bateria
+        if rhythm:
+            self.log_write(t("ritmo sem bateria ligado (Configurações): o metrônomo toca um clique",
+                             "rhythm without drums on (Settings): the metronome plays a click"))
         task = Task(None, self)
         mode, nam_json = self.mode, None
         if self.mode == "nam":
@@ -2631,13 +2639,15 @@ class FirmwarePage(QWidget):
                 nam.with_cabir = False
             nam_json = nam.to_json()
             task.fn = lambda: core.generate_nam(fw, nam, out, pool=fitpool.get(), cache_dir=fitpool.CACHE_DIR,
-                                                log=task.message.emit, cabir_irs=cabir_irs, boost=boost)[0]
+                                                log=task.message.emit, cabir_irs=cabir_irs, boost=boost,
+                                                tuner=tuner, rhythm=rhythm)[0]
         else:
             kind = "cabir" if project.irs else None
             irs = [" ".join(x for x in ir.lines if x) for ir in project.irs]
             hosts = {9: (kind, irs)} if kind else None
             rig = {"ir_files": {"9": [ir.file_name() for ir in project.irs]}} if kind else None
-            task.fn = lambda: core.generate(fw, project, out, fits=fits, log=task.message.emit, boost=boost)
+            task.fn = lambda: core.generate(fw, project, out, fits=fits, log=task.message.emit, boost=boost,
+                                            tuner=tuner, rhythm=rhythm)
         task.message.connect(self.log_write)
 
         def ok(path):

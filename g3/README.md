@@ -91,6 +91,21 @@ The G3's DSP is a **TMS320C6745BPTP3**: speed grade 3, rated by TI up to **375 M
 
 The hook goes in its own AIS section at `0xC0100000` when the flash has 300 B left, else (a NAM image with 5 IRs) after the cabinets at the end of the Bomber code area. Both were flashed and checked on a G3 (07–08/12/2026): budget 8,435 cycles/sample (= the G5), boot, buttons, display, sound, NAM + 5 IRs and CabIR fine; chains of 236.55, 248.85, 259.57 and NAM + HW STACK (255.56) played clean, a third 89.43 amp (268.29) was refused. With it on, CabIR takes 4 IRs of 1024 taps.
 
+## Improved tuner
+
+Zoom's tuner averages the period over ~100 ms and lights green below 1.7 cent with no hysteresis, so near the pitch (mostly on low strings) it flips between green and red. With **Afinador melhorado na G3** on (Configurações), `g3_tuner.py` adds to the image a new section at `0xC0105000` (3,872 B, prebuilt in [`tuner/tuner.bin`](tuner/); source `tuner.c`, `gauge.c` and the `.asm` entries, rebuilt with `tuner/build_tuner.py` and TI's C6000 compiler 8.3) and two patches:
+
+- the tuner task's deviation code (`0xC0025F80`) branches to `tuner_pos`: the reading in cents is averaged (restarting on a note change or a jump of more than 12 cents), the first reading after a restart (the pluck's attack) is skipped, and green comes on below 1.7 cent and only goes off above 3.5 cents;
+- the tuner screen (`0xC00145EC`) calls `gauge_draw`: in chromatic mode the middle display shows an analog gauge from -50 to +50 cents with the note and octave, the frequency in Hz (from the calibration, 435–445 Hz) and the cents. GUITAR, OPEN and DADGAD keep Zoom's screen.
+
+Flashed and checked on a G3 (22/12/2026), with 372 MHz on.
+
+## Rhythm without drums
+
+The rhythm's 5 one-shot sounds (kick, snare, closed and open hi-hat, click) fill section 17 (`0xC0110000`, 90,172 B). With **Tirar a bateria do ritmo da G3** on (Configurações), `g3_rhythm.py` points the 5 entries of the sound table (`.cinit` record at `0xC00D5D50`) at the click and `g3_rebuild_image.py --replace-section` cuts section 17 down to the click (2,768 B). The metronome (GUIDE and Metro patterns) and every other pattern play the click; Zoom's code is not changed.
+
+The 87,404 B freed go to the new sections: CabIR's window grows to 32 KB (up to 10 IRs of 1024 taps, with 372 MHz and the tuner). The image still ends at `0xF3000`: the zero padding goes in a filler section in the RAM the cut sounds used. To get the drums back, turn it off, build and flash again. Built and checked statically (5 and 10 IRs of 1024 with 372 MHz and the tuner); **not flashed yet**.
+
 ## Scripts
 
 | Script | Purpose |
@@ -100,7 +115,8 @@ The hook goes in its own AIS section at `0xC0100000` when the flash has 300 B le
 | `g3_extract.py` | Extracts the firmware sections and the effect catalog from the updater. |
 | `g3_map_effects.py` | Effect map (descriptors, parameters, code); the `Mem` class used by the other scripts. |
 | `ais_parse.py` | Reads an AIS stream (the DSP boot format). |
-| `g3_rebuild_image.py` | Applies changes (CABs, labels, patch JSON, new section) and generates the `.bin`. |
+| `g3_rebuild_image.py` | Applies changes (CABs, labels, patch JSON, new section, shorter section 17) and generates the `.bin`. |
+| `g3_clock372.py` / `g3_tuner.py` / `g3_rhythm.py` | The optional modes: 372 MHz, improved tuner (`tuner/`), rhythm without drums. |
 | `g3_check_dump.py` | Checks a flash dump (CH341A) after flashing. |
 | `g3_cab_response.py` | Frequency response of the original CABs. |
 | `g3_cab_fit.py` | Fits an IR to a CAB's biquads (data-only replacement). |
