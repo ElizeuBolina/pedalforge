@@ -143,7 +143,8 @@ class EffectCard(QFrame):
         if e.cost:
             facts.append(f"DSP {num(e.cost)}")
         v.addWidget(self._center(label(" · ".join(facts), "mono")))
-        tag = label(t("DESABILITADO", "DISABLED") if off else (t("editado", "edited") if info.edited else ""), "error" if off else "muted")
+        tag = label(t("DESABILITADO", "DISABLED") if off else t("não gravado", "not flashed") if e.id < 0 else
+                    (t("editado", "edited") if info.edited else ""), "error" if off else "muted")
         tag.setAlignment(Qt.AlignHCenter)
         v.addWidget(tag)
         tip = effect_info.effect_tip(e)
@@ -164,13 +165,15 @@ class EffectCard(QFrame):
 
 
 class EffectDialog(QDialog):
-    """An effect's details: drawings, screen, info (editable), knobs, size and the enable/disable button."""
+    """An effect's details: the pedal drawn, its screen on the G3, what it is and what each knob does, size and the
+    enable/disable button. Only the user's own pedals (Biblioteca) can have their texts edited."""
 
     def __init__(self, page, e):
         super().__init__(page)
         self.page, self.e = page, e
+        self.edit = effect_info.editable(e)
         self.setWindowTitle(e.name)
-        self.resize(1120, 860)
+        self.resize(900, 660)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea()
@@ -181,11 +184,11 @@ class EffectDialog(QDialog):
         body.setObjectName("page")
         scroll.setWidget(body)
         v = QVBoxLayout(body)
-        v.setContentsMargins(22, 18, 22, 18)
-        v.setSpacing(12)
+        v.setContentsMargins(20, 16, 20, 16)
+        v.setSpacing(10)
 
         head = QHBoxLayout()
-        self.title = label("", "h1")
+        self.title = label("", "h2")
         head.addWidget(self.title, 1)
         self.toggle = QPushButton()
         self.toggle.clicked.connect(self._toggle)
@@ -195,92 +198,90 @@ class EffectDialog(QDialog):
         v.addWidget(self.facts)
 
         pics = QHBoxLayout()
-        pics.setSpacing(18)
-        pedal = QFrame()
-        pedal.setObjectName("card")
-        pv = QVBoxLayout(pedal)
-        pv.addWidget(label(t("Pedal", "Pedal"), "h2"))
+        pics.setSpacing(14)
         big = QLabel()
         big.setAlignment(Qt.AlignCenter)
-        big.setPixmap(fx_art.pedal_pixmap(e, 320, 290))
-        pv.addWidget(big, 1)
-        pics.addWidget(pedal)
-        board = QFrame()
-        board.setObjectName("card")
-        bv = QVBoxLayout(board)
-        bv.addWidget(label(t("Na pedaleira", "On the pedal"), "h2"))
+        big.setPixmap(fx_art.pedal_pixmap(e, 250, 210))
+        big.setFixedSize(250, 210)
+        pics.addWidget(big)
         mem = page.mem()
-        screen = fx_art.screen_for(mem, e, scale=4) if page.pedal == "g3" else None
+        screen = fx_art.screen_for(mem, e, scale=3) if page.pedal == "g3" else None
+        col = QVBoxLayout()
+        col.addWidget(label(t("Na tela da pedaleira", "On the pedal's screen"), "muted"))
         if screen is not None:
-            row = QHBoxLayout()
             lcd = QLabel()
             lcd.setPixmap(QPixmap.fromImage(screen))
             lcd.setToolTip(t("A tela do efeito como a G3 mostra, com os valores padrão dos 3 primeiros parâmetros.",
                              "The effect's screen as the G3 shows it, with the first 3 knobs at their defaults."))
-            row.addWidget(lcd)
-            row.addStretch(1)
-            bv.addLayout(row)
+            col.addWidget(lcd)
         else:
-            bv.addWidget(label(t("Para ver a tela, indique o updater oficial da G3 2.10 em Configurações."
-                                 if page.pedal == "g3" else "A tela da pedaleira só é mostrada para a G3 por enquanto.",
-                                 "To see the screen, point to the official G3 2.10 updater in Settings."
-                                 if page.pedal == "g3" else "The pedal's screen is shown for the G3 only, for now."),
-                               "muted", wrap=True))
-        bv.addStretch(1)
-        pics.addWidget(board, 1)
+            why = (t("Tela própria do PedalForge: ela é criada quando a imagem é gerada.",
+                     "PedalForge's own screen: it is made when the image is built.") if e.custom else
+                   t("Para ver a tela, indique o updater oficial da G3 2.10 em Configurações.",
+                     "To see the screen, point to the official G3 2.10 updater in Settings.") if page.pedal == "g3" else
+                   t("A tela da pedaleira só é mostrada para a G3 por enquanto.",
+                     "The pedal's screen is shown for the G3 only, for now."))
+            note = label(why, "muted", wrap=True)
+            note.setMaximumWidth(384)
+            col.addWidget(note)
+        col.addStretch(1)
+        pics.addLayout(col)
+        pics.addStretch(1)
         v.addLayout(pics)
 
-        form = QFrame()
-        form.setObjectName("card")
-        fv = QVBoxLayout(form)
-        fv.setSpacing(10)
-        fv.addWidget(label(t("Informações", "About"), "h2"))
         g = QGridLayout()
-        g.setHorizontalSpacing(12)
-        g.setVerticalSpacing(8)
-        g.addWidget(label(t("Na pedaleira", "On the pedal")), 0, 0)
-        self.f_abbr = QLineEdit(e.name)
-        self.f_abbr.setReadOnly(True)
-        self.f_abbr.setToolTip(t("O nome que a pedaleira mostra (vem do firmware).", "The name the pedal shows (from the firmware)."))
-        g.addWidget(self.f_abbr, 0, 1)
-        g.addWidget(label(t("Tipo", "Type")), 0, 2)
-        self.f_type = QComboBox()
-        for c in effect_info.TYPES:
-            self.f_type.addItem(effects.CATS[c][0], c)
-        g.addWidget(self.f_type, 0, 3)
-        g.addWidget(label(t("Nome", "Name")), 1, 0)
-        self.f_name = QLineEdit()
-        g.addWidget(self.f_name, 1, 1, 1, 3)
-        g.addWidget(label(t("Descrição", "Description")), 2, 0, Qt.AlignTop)
-        self.f_desc = QPlainTextEdit()
-        self.f_desc.setFixedHeight(72)
-        g.addWidget(self.f_desc, 2, 1, 1, 3)
-        g.setColumnStretch(1, 2)
-        g.setColumnStretch(3, 1)
-        fv.addLayout(g)
-        fv.addWidget(label(t("Parâmetros", "Knobs"), "h2"))
+        g.setHorizontalSpacing(10)
+        g.setVerticalSpacing(6)
+        if self.edit:
+            g.addWidget(label(t("Nome", "Name"), "muted"), 0, 0)
+            self.f_name = QLineEdit()
+            self.f_name.setMaximumWidth(360)
+            g.addWidget(self.f_name, 0, 1)
+            g.addWidget(label(t("Tipo", "Type"), "muted"), 1, 0)
+            self.f_type = QComboBox()
+            self.f_type.setMaximumWidth(200)
+            for c in effect_info.TYPES:
+                self.f_type.addItem(effects.CATS[c][0], c)
+            g.addWidget(self.f_type, 1, 1)
+            g.addWidget(label(t("Descrição", "Description"), "muted"), 2, 0, Qt.AlignTop)
+            self.f_desc = QPlainTextEdit()
+            self.f_desc.setFixedHeight(54)
+            g.addWidget(self.f_desc, 2, 1)
+        else:
+            self.desc = label("", None, wrap=True)
+            g.addWidget(self.desc, 0, 0, 1, 2)
+        g.setColumnStretch(1, 1)
+        v.addLayout(g)
+
+        v.addWidget(label(t("Parâmetros", "Knobs"), "h2"))
         self.f_params = QTableWidget(0, 4)
         self.f_params.setObjectName("fxParams")
         self.f_params.setAlternatingRowColors(True)
         self.f_params.setHorizontalHeaderLabels([t("Parâmetro", "Knob"), t("Faixa", "Range"), t("Padrão", "Default"),
-                                                 t("O que faz (clique duas vezes para editar)", "What it does (double-click to edit)")])
+                                                 t("O que faz (clique duas vezes para editar)", "What it does (double-click to edit)")
+                                                 if self.edit else t("O que faz", "What it does")])
         ph = self.f_params.horizontalHeader()
         for c in range(3):
             ph.setSectionResizeMode(c, QHeaderView.ResizeToContents)
         ph.setSectionResizeMode(3, QHeaderView.Stretch)
         self.f_params.verticalHeader().hide()
+        self.f_params.verticalHeader().setDefaultSectionSize(24)
         self.f_params.setWordWrap(True)
-        fv.addWidget(self.f_params)
-        v.addWidget(form)
+        self.f_params.setSelectionMode(QTableWidget.NoSelection)
+        if not self.edit:
+            self.f_params.setEditTriggers(QTableWidget.NoEditTriggers)
+        v.addWidget(self.f_params)
+        v.addStretch(1)
 
         btns = QHBoxLayout()
-        save = QPushButton(t("Salvar", "Save"))
-        save.setObjectName("primary")
-        save.clicked.connect(self._save)
-        btns.addWidget(save)
-        reset = QPushButton(t("Restaurar padrão", "Restore defaults"))
-        reset.clicked.connect(self._reset)
-        btns.addWidget(reset)
+        if self.edit:
+            save = QPushButton(t("Salvar", "Save"))
+            save.setObjectName("primary")
+            save.clicked.connect(self._save)
+            btns.addWidget(save)
+            reset = QPushButton(t("Restaurar padrão", "Restore defaults"))
+            reset.clicked.connect(self._reset)
+            btns.addWidget(reset)
         btns.addStretch(1)
         self.saved = label("", "muted")
         btns.addWidget(self.saved)
@@ -294,7 +295,10 @@ class EffectDialog(QDialog):
         e, page = self.e, self.page
         info = effect_info.get(e)
         self.title.setText(info.title)
-        facts = [f"{effects.CATS[info.type][0]}", f"ID {e.id}", t(f"custo de DSP {num(e.cost)}", f"DSP cost {num(e.cost)}")]
+        facts = [page.type_label(info.type)]
+        if e.id >= 0:
+            facts.append(f"ID {e.id}")
+        facts.append(t(f"custo de DSP {num(e.cost)}", f"DSP cost {num(e.cost)}"))
         s = sizes().get(e.id) if page.pedal == "g3" else None
         if s and not e.custom:
             facts.append(t(f"ocupa {kb(s['total'])} só dele (código {kb(s['code'])}, tela {kb(s['art'])})",
@@ -303,10 +307,13 @@ class EffectDialog(QDialog):
                 facts.append(t("o código é compartilhado com outros efeitos", "its code is shared with other effects"))
         if e.custom:
             facts.append(t("efeito do PedalForge", "PedalForge effect"))
+        if e.id < 0:
+            facts.append(t("não está gravado na pedaleira agora (grave pela página Firmware)",
+                           "not on the pedal now (flash it from the Firmware page)"))
         if info.edited:
             facts.append(t("editado por você", "edited by you"))
         self.facts.setText(" · ".join(facts))
-        can = page.pedal == "g3" and not e.custom and e.id not in NOT_DISABLED
+        can = page.pedal == "g3" and not e.custom and e.id not in NOT_DISABLED and e.id >= 0
         self.toggle.setVisible(can)
         if can:
             off = e.id in disabled(page.win.cfg)
@@ -314,19 +321,25 @@ class EffectDialog(QDialog):
             self.toggle.setObjectName("primary" if off else "danger")
             self.toggle.style().unpolish(self.toggle)
             self.toggle.style().polish(self.toggle)
-        self.f_name.setText(info.name)
-        self.f_type.setCurrentIndex(max(0, self.f_type.findData(info.type)))
-        self.f_desc.setPlainText(info.desc)
+        if self.edit:
+            self.f_name.setText(info.name)
+            self.f_type.setCurrentIndex(max(0, self.f_type.findData(info.type)))
+            self.f_desc.setPlainText(info.desc)
+        else:
+            self.desc.setText(info.desc)
         self.f_params.setRowCount(len(e.params))
         for r, (pn, mx, df) in enumerate(e.params):
             for c, val in enumerate((pn, f"0–{mx}", str(df))):
                 cell = QTableWidgetItem(val)
                 cell.setFlags(cell.flags() & ~Qt.ItemIsEditable)
                 self.f_params.setItem(r, c, cell)
-            self.f_params.setItem(r, 3, QTableWidgetItem(info.params.get(pn, "")))
+            cell = QTableWidgetItem(info.params.get(pn, ""))
+            if not self.edit:
+                cell.setFlags(cell.flags() & ~Qt.ItemIsEditable)
+            self.f_params.setItem(r, 3, cell)
         self.f_params.resizeRowsToContents()
         hgt = self.f_params.horizontalHeader().height() + sum(self.f_params.rowHeight(r) for r in range(len(e.params))) + 4
-        self.f_params.setFixedHeight(max(80, hgt))
+        self.f_params.setFixedHeight(max(60, hgt))
 
     def _save(self):
         knobs = {self.f_params.item(r, 0).text(): (self.f_params.item(r, 3).text() if self.f_params.item(r, 3) else "")
@@ -355,7 +368,6 @@ class EffectDialog(QDialog):
         self._fill()
         self.saved.setText(t("Desabilitado para a próxima imagem.", "Disabled for the next image.") if off else
                            t("Habilitado de novo.", "Enabled again."))
-
 
 class EffectsPage(QWidget):
     def __init__(self, win):
@@ -428,7 +440,24 @@ class EffectsPage(QWidget):
         return fw.mem if fw is not None and getattr(fw.pedal, "id", None) == "g3" else None
 
     def catalogue(self):
-        return {i: e for i, e in self.win.editor_page.catalogue.items() if not e.empty and not e.hidden}
+        """The editor's catalogue, plus CabIR and NAM when the pedal does not have them now (negative IDs: they are
+        shown with the other IR effects, to be flashed from the Firmware page)."""
+        out = {i: e for i, e in self.win.editor_page.catalogue.items() if not e.empty and not e.hidden}
+        names = {e.name for e in out.values()}
+        base = self.win.editor_page.fx
+        if effects.CABIR_ID in base:
+            if "CabIR" not in names:
+                e = effects.with_cabir(base)[effects.CABIR_ID]
+                out[-2] = effects.Effect(-2, e.name, e.cost, e.params, e.cat, custom=True)
+            if "NAM" not in names:
+                e = effects.with_nam(base, emptied=self.pedal != "g5")[effects.CABIR_ID]
+                out[-1] = effects.Effect(-1, e.name, e.cost, e.params, e.cat, custom=True)
+        return out
+
+    @staticmethod
+    def type_label(typ):
+        """The group's title: CabIR and NAM share the IR group."""
+        return t("IR + NAM", "IR + NAM") if typ == "cab" else effects.CATS[typ][0]
 
     def showEvent(self, e):
         super().showEvent(e)
@@ -482,7 +511,7 @@ class EffectsPage(QWidget):
         groups = {typ: [] for typ in effect_info.TYPES}
         for e in cat.values():
             info = effect_info.get(e)
-            hay = f"{e.name} {info.name} {info.desc} {effects.CATS[info.type][0]}".lower()
+            hay = f"{e.name} {info.name} {info.desc} {self.type_label(info.type)}".lower()
             if query and query not in hay:
                 continue
             groups.setdefault(info.type, []).append((e, info))
@@ -503,17 +532,17 @@ class EffectsPage(QWidget):
         for typ, items in groups.items():
             if not items:
                 continue
-            total = sum(sz.get(e.id, {}).get("total", 0) for e, _ in items)
+            total = sum(sz.get(e.id, {}).get("total", 0) for e, _ in items if not e.custom)
             colour = effects.CATS[typ][1]
             folded = typ in self.collapsed() and not query        # a search shows every group that matches
-            head = GroupHeader(f"<span style='color:{QColor(colour).lighter(150).name()}'>{effects.CATS[typ][0]}</span>"
+            head = GroupHeader(f"<span style='color:{QColor(colour).lighter(150).name()}'>{self.type_label(typ)}</span>"
                                f"<span style='color:#8d909a; font-weight:normal'>  ·  {len(items)} "
                                f"{t('efeito(s)', 'effect(s)')}{'  ·  ' + kb(total) if sz else ''}</span>", folded)
             head.toggled.connect(lambda open_, typ=typ: self._fold(typ, not open_))
             self.col.addWidget(head)
             cards = []
             for e, info in sorted(items, key=lambda x: x[0].name.lower()):
-                card = EffectCard(e, info, sz.get(e.id), e.id in off)
+                card = EffectCard(e, info, None if e.custom else sz.get(e.id), e.id in off)
                 card.clicked.connect(self.open)
                 cards.append(card)
                 shown += 1

@@ -2,7 +2,7 @@
 (app/effects_page.py) edits it; the editor shows it in tooltips.
 
 The defaults ship in effect_info.json, next to this file. The user's changes go in effect_info.json in the
-settings folder (settings.DIR) and are applied over the defaults, field by field. Both files are keyed by the
+settings folder (settings.DIR) and are applied over the defaults, field by field. Only the user's own pedals take changes (editable()). Both files are keyed by the
 name the pedal shows (Effect.name: "T Scream"), so one entry serves the G3 and the G5, and it also covers
 PedalForge's own effects (CabIR, NAM). A text can be a string or {"pt": ..., "en": ...}.
 
@@ -93,7 +93,7 @@ def default_info(e):
 def get(e):
     """The info of effect e: the defaults with the user's changes over them."""
     info = default_info(e)
-    mine = user()["effects"].get(e.name)
+    mine = user()["effects"].get(e.name) if editable(e) else None
     if not mine:
         return info
     info.edited = True
@@ -107,6 +107,15 @@ def get(e):
         if k in info.params:
             info.params[k] = text(v)
     return info
+
+
+FIXED = {"CabIR", "NAM"}             # PedalForge's own effects: described here, not by the user
+
+
+def editable(e):
+    """Only the user's own pedals (Biblioteca) can be described by the user: the pedal's stock effects, CabIR and
+    NAM keep the texts that ship with the app."""
+    return e.custom and e.name not in FIXED and bool(e.params)
 
 
 def save(e, name, typ, desc, params):
@@ -153,7 +162,7 @@ def apply(catalogue):
         return catalogue
     out = dict(catalogue)
     for i, e in catalogue.items():
-        typ = (mine.get(e.name) or {}).get("type")
+        typ = (mine.get(e.name) or {}).get("type") if editable(e) else None
         if typ in TYPES and typ != e.cat and not e.empty:
             out[i] = effects.Effect(e.id, e.name, e.cost, e.params, typ, e.custom, e.hidden, e.zpedal)
     return out

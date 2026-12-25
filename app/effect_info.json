@@ -169,7 +169,7 @@
     "DZ DRIVE": {"name": "Diezel Herbert", "desc": "Diezel Herbert: ganho muito alto e firme, metal moderno."},
     "ALIEN": {"name": "Engl Invader", "desc": "Engl Invader: ganho alto moderno, metal."},
     "REVO-1": {"name": "Krank Revolution 1", "desc": "Krank Revolution 1: metal agressivo de ganho alto (estilo Dimebag)."},
-    "CabIR": {"name": "Gabinete por IR (PedalForge)", "desc": "Efeito do PedalForge: simula o gabinete com respostas ao impulso (IRs) gravadas na pedaleira.", "params": {"IR": "Qual IR usar, entre as gravadas na imagem.", "HPF": "Corte de graves depois da IR.", "LPF": "Corte de agudos depois da IR."}},
-    "NAM": {"name": "NAM (Neural Amp Modeler)", "desc": "Efeito do PedalForge: um amplificador capturado com o Neural Amp Modeler, com gabinete por IR.", "params": {"Input": "Ganho de entrada do modelo: como o volume que chega ao amplificador.", "Mix": "Quanto do som do NAM entra junto com o original.", "IR": "Gabinete: 0 sem gabinete, 1 em diante as IRs gravadas.", "HPF": "Corte de graves depois da IR.", "LPF": "Corte de agudos depois da IR."}}
+    "CabIR": {"name": "Gabinete por IR (PedalForge)", "type": "cab", "desc": "Efeito do PedalForge: simula o gabinete com respostas ao impulso (IRs) gravadas na pedaleira.", "params": {"IR": "Qual IR usar, entre as gravadas na imagem.", "HPF": "Corte de graves depois da IR.", "LPF": "Corte de agudos depois da IR."}},
+    "NAM": {"name": "NAM (Neural Amp Modeler)", "type": "cab", "desc": "Efeito do PedalForge: um amplificador capturado com o Neural Amp Modeler, com gabinete por IR.", "params": {"Input": "Ganho de entrada do modelo: como o volume que chega ao amplificador.", "Mix": "Quanto do som do NAM entra junto com o original.", "IR": "Gabinete: 0 sem gabinete, 1 em diante as IRs gravadas.", "HPF": "Corte de graves depois da IR.", "LPF": "Corte de agudos depois da IR."}}
   }
 }
