@@ -1,26 +1,29 @@
-"""Efeitos: every effect of the pedal, grouped by type. Clicking one shows what it is (full name, the name the pedal
-shows, type, description, what each knob does: app/effect_info.py, editable), its DSP cost and, on the G3, how
-much of the image is its alone (g3/docs/g3_effect_sizes_2.10.json, g3/g3_effect_sizes.py). Each G3 effect can be
-marked disabled for the next image (settings "g3_disabled": [ID]); the header shows the image's extra room in
-use and what the disabled effects would free. Nothing here writes to the pedal."""
+"""Efeitos: every effect of the pedal as a card with its drawing (app/fx_art.py, as on the board), grouped by type.
+Clicking a card opens its details in a window: the pedal drawn large, its screen as the G3 shows it (also inside a
+drawing of the G3's three displays), what it is (full name, the name the pedal shows, type, description, what each
+knob does: app/effect_info.py, editable), its DSP cost and, on the G3, how much of the image is its alone
+(g3/docs/g3_effect_sizes_2.10.json, g3/g3_effect_sizes.py). Each G3 effect can be marked disabled for the next
+image (settings "g3_disabled": [ID]); the header shows the image's extra room in use and what the disabled effects
+would free. Nothing here writes to the pedal."""
 import json
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QColor
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
-                               QLineEdit, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea,
-                               QSplitter, QTableWidget, QTableWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor, QPixmap
+from PySide6.QtWidgets import (QComboBox, QDialog, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout,
+                               QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QProgressBar,
+                               QPushButton, QScrollArea, QSizePolicy, QTableWidget, QTableWidgetItem, QVBoxLayout,
                                QWidget)
 
 from .i18n import num, t
-from . import effect_info, effects, settings
+from . import effect_info, effects, fx_art, settings
 
 SIZES = Path(__file__).resolve().parent.parent / "g3" / "docs" / "g3_effect_sizes_2.10.json"
 NOT_DISABLED = {effects.THRU, 2}          # the empty slot, and Z-Organ (the template every library pedal copies)
 SECTION = 10952                           # the G3 image's extra room (library.py), more without the rhythm drums
 RHYTHM_FREE = 87404
 ART = 512
+CARD_W, CARD_H, THUMB_H = 188, 250, 150
 
 
 def label(text="", name=None, wrap=False):
@@ -60,25 +63,299 @@ def set_disabled(cfg, eid, off):
     cfg["g3_disabled"] = sorted(ids)
 
 
+class CardGrid(QWidget):
+    """The cards in rows, as many per row as the width takes (re-laid out on resize)."""
+
+    def __init__(self, cards, spacing=12):
+        super().__init__()
+        self.cards, self.sp, self.cols = cards, spacing, 0
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setSpacing(spacing)
+        self.grid.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Minimum)   # the width follows the page, not the cards
+        self._lay(6)
+
+    def _lay(self, cols):
+        if cols == self.cols:
+            return
+        self.cols = cols
+        for c in self.cards:
+            self.grid.removeWidget(c)
+        for k, c in enumerate(self.cards):
+            self.grid.addWidget(c, k // cols, k % cols)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._lay(max(1, (e.size().width() + self.sp) // (CARD_W + self.sp)))
+
+class EffectCard(QFrame):
+    clicked = Signal(int)
+
+    def __init__(self, e, info, size, off):
+        super().__init__()
+        self.eid = e.id
+        self.setObjectName("fxCard")
+        self.setFixedSize(CARD_W, CARD_H)
+        self.setCursor(Qt.PointingHandCursor)
+        colour = effects.CATS[info.type][1]
+        self.setStyleSheet(f"QFrame#fxCard {{ border-top: 3px solid {colour}; }}")
+        v = QVBoxLayout(self)
+        v.setContentsMargins(8, 8, 8, 8)
+        v.setSpacing(2)
+        pic = QLabel()
+        pic.setAlignment(Qt.AlignCenter)
+        pic.setPixmap(fx_art.pedal_pixmap(e, CARD_W - 16, THUMB_H))
+        pic.setFixedHeight(THUMB_H)
+        v.addWidget(pic)
+        name = label(e.name, "cardTitle")
+        name.setAlignment(Qt.AlignHCenter)
+        v.addWidget(name)
+        full = QLabel()
+        full.setObjectName("muted")
+        full.setAlignment(Qt.AlignHCenter)
+        full.setText(full.fontMetrics().elidedText(info.name if info.name != e.name else "", Qt.ElideRight, CARD_W - 18))
+        v.addWidget(full)
+        facts = [kb(size["total"])] if size else []
+        if e.cost:
+            facts.append(f"DSP {num(e.cost)}")
+        v.addWidget(self._center(label(" · ".join(facts), "mono")))
+        tag = label(t("DESABILITADO", "DISABLED") if off else (t("editado", "edited") if info.edited else ""), "error" if off else "muted")
+        tag.setAlignment(Qt.AlignHCenter)
+        v.addWidget(tag)
+        tip = effect_info.effect_tip(e)
+        self.setToolTip(tip)
+        if off:
+            fade = QGraphicsOpacityEffect(pic)
+            fade.setOpacity(0.35)
+            pic.setGraphicsEffect(fade)
+
+    @staticmethod
+    def _center(w):
+        w.setAlignment(Qt.AlignHCenter)
+        return w
+
+    def mouseReleaseEvent(self, e):
+        if e.button() == Qt.LeftButton and self.rect().contains(e.position().toPoint()):
+            self.clicked.emit(self.eid)
+
+
+class EffectDialog(QDialog):
+    """An effect's details: drawings, screen, info (editable), knobs, size and the enable/disable button."""
+
+    def __init__(self, page, e):
+        super().__init__(page)
+        self.page, self.e = page, e
+        self.setWindowTitle(e.name)
+        self.resize(1120, 860)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setObjectName("pageScroll")
+        scroll.setWidgetResizable(True)
+        outer.addWidget(scroll)
+        body = QWidget()
+        body.setObjectName("page")
+        scroll.setWidget(body)
+        v = QVBoxLayout(body)
+        v.setContentsMargins(22, 18, 22, 18)
+        v.setSpacing(12)
+
+        head = QHBoxLayout()
+        self.title = label("", "h1")
+        head.addWidget(self.title, 1)
+        self.toggle = QPushButton()
+        self.toggle.clicked.connect(self._toggle)
+        head.addWidget(self.toggle, 0, Qt.AlignTop)
+        v.addLayout(head)
+        self.facts = label("", "muted", wrap=True)
+        v.addWidget(self.facts)
+
+        pics = QHBoxLayout()
+        pics.setSpacing(18)
+        pedal = QFrame()
+        pedal.setObjectName("card")
+        pv = QVBoxLayout(pedal)
+        pv.addWidget(label(t("Pedal", "Pedal"), "h2"))
+        big = QLabel()
+        big.setAlignment(Qt.AlignCenter)
+        big.setPixmap(fx_art.pedal_pixmap(e, 320, 290))
+        pv.addWidget(big, 1)
+        pics.addWidget(pedal)
+        board = QFrame()
+        board.setObjectName("card")
+        bv = QVBoxLayout(board)
+        bv.addWidget(label(t("Na pedaleira", "On the pedal"), "h2"))
+        mem = page.mem()
+        screen = fx_art.screen_for(mem, e, scale=3) if page.pedal == "g3" else None
+        if screen is not None:
+            row = QHBoxLayout()
+            lcd = QLabel()
+            lcd.setPixmap(QPixmap.fromImage(screen))
+            lcd.setToolTip(t("A tela do efeito como a G3 mostra, com os valores padrão dos 3 primeiros parâmetros.",
+                             "The effect's screen as the G3 shows it, with the first 3 knobs at their defaults."))
+            row.addWidget(lcd)
+            row.addStretch(1)
+            bv.addLayout(row)
+            face = QLabel()
+            face.setPixmap(fx_art.g3_face([fx_art.thru_screen(mem), fx_art.screen_for(mem, e, scale=2),
+                                           fx_art.thru_screen(mem)], 1, 640))
+            bv.addWidget(face)
+        else:
+            bv.addWidget(label(t("Para ver a tela, indique o updater oficial da G3 2.10 em Configurações."
+                                 if page.pedal == "g3" else "A tela da pedaleira só é mostrada para a G3 por enquanto.",
+                                 "To see the screen, point to the official G3 2.10 updater in Settings."
+                                 if page.pedal == "g3" else "The pedal's screen is shown for the G3 only, for now."),
+                               "muted", wrap=True))
+        bv.addStretch(1)
+        pics.addWidget(board, 1)
+        v.addLayout(pics)
+
+        form = QFrame()
+        form.setObjectName("card")
+        fv = QVBoxLayout(form)
+        fv.setSpacing(10)
+        fv.addWidget(label(t("Informações", "About"), "h2"))
+        g = QGridLayout()
+        g.setHorizontalSpacing(12)
+        g.setVerticalSpacing(8)
+        g.addWidget(label(t("Na pedaleira", "On the pedal")), 0, 0)
+        self.f_abbr = QLineEdit(e.name)
+        self.f_abbr.setReadOnly(True)
+        self.f_abbr.setToolTip(t("O nome que a pedaleira mostra (vem do firmware).", "The name the pedal shows (from the firmware)."))
+        g.addWidget(self.f_abbr, 0, 1)
+        g.addWidget(label(t("Tipo", "Type")), 0, 2)
+        self.f_type = QComboBox()
+        for c in effect_info.TYPES:
+            self.f_type.addItem(effects.CATS[c][0], c)
+        g.addWidget(self.f_type, 0, 3)
+        g.addWidget(label(t("Nome", "Name")), 1, 0)
+        self.f_name = QLineEdit()
+        g.addWidget(self.f_name, 1, 1, 1, 3)
+        g.addWidget(label(t("Descrição", "Description")), 2, 0, Qt.AlignTop)
+        self.f_desc = QPlainTextEdit()
+        self.f_desc.setFixedHeight(72)
+        g.addWidget(self.f_desc, 2, 1, 1, 3)
+        g.setColumnStretch(1, 2)
+        g.setColumnStretch(3, 1)
+        fv.addLayout(g)
+        fv.addWidget(label(t("Parâmetros", "Knobs"), "h2"))
+        self.f_params = QTableWidget(0, 4)
+        self.f_params.setObjectName("fxParams")
+        self.f_params.setAlternatingRowColors(True)
+        self.f_params.setHorizontalHeaderLabels([t("Parâmetro", "Knob"), t("Faixa", "Range"), t("Padrão", "Default"),
+                                                 t("O que faz (clique duas vezes para editar)", "What it does (double-click to edit)")])
+        ph = self.f_params.horizontalHeader()
+        for c in range(3):
+            ph.setSectionResizeMode(c, QHeaderView.ResizeToContents)
+        ph.setSectionResizeMode(3, QHeaderView.Stretch)
+        self.f_params.verticalHeader().hide()
+        self.f_params.setWordWrap(True)
+        fv.addWidget(self.f_params)
+        v.addWidget(form)
+
+        btns = QHBoxLayout()
+        save = QPushButton(t("Salvar", "Save"))
+        save.setObjectName("primary")
+        save.clicked.connect(self._save)
+        btns.addWidget(save)
+        reset = QPushButton(t("Restaurar padrão", "Restore defaults"))
+        reset.clicked.connect(self._reset)
+        btns.addWidget(reset)
+        btns.addStretch(1)
+        self.saved = label("", "muted")
+        btns.addWidget(self.saved)
+        close = QPushButton(t("Fechar", "Close"))
+        close.clicked.connect(self.accept)
+        btns.addWidget(close)
+        v.addLayout(btns)
+        self._fill()
+
+    def _fill(self):
+        e, page = self.e, self.page
+        info = effect_info.get(e)
+        self.title.setText(info.title)
+        facts = [f"{effects.CATS[info.type][0]}", f"ID {e.id}", t(f"custo de DSP {num(e.cost)}", f"DSP cost {num(e.cost)}")]
+        s = sizes().get(e.id) if page.pedal == "g3" else None
+        if s and not e.custom:
+            facts.append(t(f"ocupa {kb(s['total'])} só dele (código {kb(s['code'])}, tela {kb(s['art'])})",
+                           f"takes {kb(s['total'])} of its own (code {kb(s['code'])}, screen {kb(s['art'])})"))
+            if s["code"] == 0:
+                facts.append(t("o código é compartilhado com outros efeitos", "its code is shared with other effects"))
+        if e.custom:
+            facts.append(t("efeito do PedalForge", "PedalForge effect"))
+        if info.edited:
+            facts.append(t("editado por você", "edited by you"))
+        self.facts.setText(" · ".join(facts))
+        can = page.pedal == "g3" and not e.custom and e.id not in NOT_DISABLED
+        self.toggle.setVisible(can)
+        if can:
+            off = e.id in disabled(page.win.cfg)
+            self.toggle.setText(t("Habilitar", "Enable") if off else t("Desabilitar", "Disable"))
+            self.toggle.setObjectName("primary" if off else "danger")
+            self.toggle.style().unpolish(self.toggle)
+            self.toggle.style().polish(self.toggle)
+        self.f_name.setText(info.name)
+        self.f_type.setCurrentIndex(max(0, self.f_type.findData(info.type)))
+        self.f_desc.setPlainText(info.desc)
+        self.f_params.setRowCount(len(e.params))
+        for r, (pn, mx, df) in enumerate(e.params):
+            for c, val in enumerate((pn, f"0–{mx}", str(df))):
+                cell = QTableWidgetItem(val)
+                cell.setFlags(cell.flags() & ~Qt.ItemIsEditable)
+                self.f_params.setItem(r, c, cell)
+            self.f_params.setItem(r, 3, QTableWidgetItem(info.params.get(pn, "")))
+        self.f_params.resizeRowsToContents()
+        hgt = self.f_params.horizontalHeader().height() + sum(self.f_params.rowHeight(r) for r in range(len(e.params))) + 4
+        self.f_params.setFixedHeight(max(80, hgt))
+
+    def _save(self):
+        knobs = {self.f_params.item(r, 0).text(): (self.f_params.item(r, 3).text() if self.f_params.item(r, 3) else "")
+                 for r in range(self.f_params.rowCount())}
+        try:
+            effect_info.save(self.e, self.f_name.text(), self.f_type.currentData(), self.f_desc.toPlainText(), knobs)
+        except OSError as err:
+            QMessageBox.warning(self, "PedalForge", t(f"Não deu para salvar: {err}", f"Could not save: {err}"))
+            return
+        self.page.changed()
+        self._fill()
+        self.saved.setText(t("Salvo.", "Saved."))
+
+    def _reset(self):
+        effect_info.reset(self.e)
+        self.page.changed()
+        self._fill()
+        self.saved.setText(t("Padrão restaurado.", "Defaults restored."))
+
+    def _toggle(self):
+        cfg = self.page.win.cfg
+        off = self.e.id not in disabled(cfg)
+        set_disabled(cfg, self.e.id, off)
+        settings.save(cfg)
+        self.page.refresh()
+        self._fill()
+        self.saved.setText(t("Desabilitado para a próxima imagem.", "Disabled for the next image.") if off else
+                           t("Habilitado de novo.", "Enabled again."))
+
+
 class EffectsPage(QWidget):
     def __init__(self, win):
         super().__init__()
         self.win = win
         self.setObjectName("page")
-        self.cur = None                                    # the Effect shown on the right
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(28, 22, 28, 22)
+        outer.setContentsMargins(28, 22, 28, 12)
         outer.setSpacing(12)
 
         top = QHBoxLayout()
         head = QVBoxLayout()
         head.addWidget(label(t("Efeitos da pedaleira", "Pedal effects"), "h1"))
-        head.addWidget(label(t("Todos os efeitos, por tipo. Clique num efeito para ver e editar o que ele é e o que cada "
-                               "parâmetro faz. Na G3, desabilitar marca o efeito para sair da próxima imagem e liberar a "
-                               "memória que só ele usa.",
-                               "Every effect, by type. Click one to see and edit what it is and what each knob does. On "
-                               "the G3, disabling marks the effect to leave the next image and free the memory only it "
-                               "uses."), "muted", wrap=True))
+        head.addWidget(label(t("Todos os efeitos, por tipo. Clique num efeito para ver o desenho, a tela na pedaleira e "
+                               "o que cada parâmetro faz, e para editar as informações. Na G3, desabilitar marca o efeito "
+                               "para sair da próxima imagem e liberar a memória que só ele usa.",
+                               "Every effect, by type. Click one to see its drawing, its screen on the pedal and what each "
+                               "knob does, and to edit its info. On the G3, disabling marks the effect to leave the next "
+                               "image and free the memory only it uses."), "muted", wrap=True))
         top.addLayout(head, 1)
         mem = QVBoxLayout()
         mem.setSpacing(4)
@@ -95,111 +372,35 @@ class EffectsPage(QWidget):
         top.addLayout(mem)
         outer.addLayout(top)
 
-        split = QSplitter(Qt.Horizontal)
-        outer.addWidget(split, 1)
-
-        left = QWidget()
-        lv = QVBoxLayout(left)
-        lv.setContentsMargins(0, 0, 0, 0)
         self.search = QLineEdit()
         self.search.setObjectName("search")
         self.search.setClearButtonEnabled(True)
         self.search.setPlaceholderText(t("Buscar efeito (nome, tipo ou descrição)", "Search effect (name, type or description)"))
         self.search.textChanged.connect(lambda _t: self.refresh())
-        lv.addWidget(self.search)
-        self.tree = QTreeWidget()
-        self.tree.setObjectName("fxTree")
-        self.tree.setColumnCount(4)
-        self.tree.setHeaderLabels([t("Efeito", "Effect"), t("Nome", "Name"), t("Tamanho", "Size"), "DSP"])
-        self.tree.setSelectionMode(QAbstractItemView.SingleSelection)
-        self.tree.setRootIsDecorated(True)
-        self.tree.setUniformRowHeights(True)
-        hdr = self.tree.header()
-        hdr.setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        hdr.setSectionResizeMode(1, QHeaderView.Stretch)
-        hdr.setSectionResizeMode(2, QHeaderView.ResizeToContents)
-        hdr.setSectionResizeMode(3, QHeaderView.ResizeToContents)
-        self.tree.currentItemChanged.connect(self._picked)
-        lv.addWidget(self.tree, 1)
-        split.addWidget(left)
+        outer.addWidget(self.search)
 
         scroll = QScrollArea()
         scroll.setObjectName("pageScroll")
         scroll.setWidgetResizable(True)
-        card = QFrame()
-        card.setObjectName("card")
-        scroll.setWidget(card)
-        rv = QVBoxLayout(card)
-        rv.setContentsMargins(18, 14, 18, 14)
-        rv.setSpacing(10)
-        head = QHBoxLayout()
-        self.d_title = label("—", "h2")
-        head.addWidget(self.d_title, 1)
-        self.d_toggle = QPushButton()
-        self.d_toggle.clicked.connect(self._toggle)
-        head.addWidget(self.d_toggle)
-        rv.addLayout(head)
-        self.d_facts = label("", "muted", wrap=True)
-        rv.addWidget(self.d_facts)
-
-        g = QGridLayout()
-        g.setHorizontalSpacing(12)
-        g.setVerticalSpacing(8)
-        g.addWidget(label(t("Na pedaleira", "On the pedal")), 0, 0)
-        self.f_abbr = QLineEdit()
-        self.f_abbr.setReadOnly(True)
-        self.f_abbr.setToolTip(t("O nome que a pedaleira mostra (vem do firmware).", "The name the pedal shows (from the firmware)."))
-        g.addWidget(self.f_abbr, 0, 1)
-        g.addWidget(label(t("Nome", "Name")), 1, 0)
-        self.f_name = QLineEdit()
-        g.addWidget(self.f_name, 1, 1)
-        g.addWidget(label(t("Tipo", "Type")), 2, 0)
-        self.f_type = QComboBox()
-        for c in effect_info.TYPES:
-            self.f_type.addItem(effects.CATS[c][0], c)
-        g.addWidget(self.f_type, 2, 1)
-        g.addWidget(label(t("Descrição", "Description")), 3, 0, Qt.AlignTop)
-        self.f_desc = QPlainTextEdit()
-        self.f_desc.setFixedHeight(84)
-        g.addWidget(self.f_desc, 3, 1)
-        rv.addLayout(g)
-
-        rv.addWidget(label(t("Parâmetros", "Knobs"), "h2"))
-        self.f_params = QTableWidget(0, 4)
-        self.f_params.setObjectName("fxParams")
-        self.f_params.setAlternatingRowColors(True)
-        self.f_params.setHorizontalHeaderLabels([t("Parâmetro", "Knob"), t("Faixa", "Range"), t("Padrão", "Default"),
-                                                 t("O que faz", "What it does")])
-        ph = self.f_params.horizontalHeader()
-        for c in range(3):
-            ph.setSectionResizeMode(c, QHeaderView.ResizeToContents)
-        ph.setSectionResizeMode(3, QHeaderView.Stretch)
-        self.f_params.verticalHeader().hide()
-        self.f_params.setWordWrap(True)
-        rv.addWidget(self.f_params, 1)
-
-        btns = QHBoxLayout()
-        self.b_save = QPushButton(t("Salvar", "Save"))
-        self.b_save.setObjectName("primary")
-        self.b_save.clicked.connect(self._save)
-        btns.addWidget(self.b_save)
-        self.b_reset = QPushButton(t("Restaurar padrão", "Restore defaults"))
-        self.b_reset.clicked.connect(self._reset)
-        btns.addWidget(self.b_reset)
-        btns.addStretch(1)
-        self.d_saved = label("", "muted")
-        btns.addWidget(self.d_saved)
-        rv.addLayout(btns)
-        split.addWidget(scroll)
-        split.setStretchFactor(0, 5)
-        split.setStretchFactor(1, 6)
-        split.setSizes([560, 680])
-        self._show(None)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        outer.addWidget(scroll, 1)
+        self.body = QWidget()
+        self.body.setObjectName("page")
+        scroll.setWidget(self.body)
+        self.col = QVBoxLayout(self.body)
+        self.col.setContentsMargins(0, 4, 6, 12)
+        self.col.setSpacing(10)
+        self._shown_key = None
 
     # ------------------------------------------------------------ data
     @property
     def pedal(self):
         return self.win.editor_page.spec.pedal
+
+    def mem(self):
+        """The G3 firmware (to read the screens), None if no updater was given."""
+        fw = getattr(getattr(self.win, "firmware_page", None), "fw", None)
+        return fw.mem if fw is not None and getattr(fw.pedal, "id", None) == "g3" else None
 
     def catalogue(self):
         return {i: e for i, e in self.win.editor_page.catalogue.items() if not e.empty and not e.hidden}
@@ -247,150 +448,66 @@ class EffectsPage(QWidget):
                       f" {n} disabled effect(s) free {kb(free_fx)} more.")
         self.mem_text.setText(text)
 
-    # ------------------------------------------------------------ list
+    # ------------------------------------------------------------ cards
     def refresh(self):
-        keep = self.cur.id if self.cur is not None else None
         cat = self.catalogue()
         off = disabled(self.win.cfg) if self.pedal == "g3" else set()
         sz = sizes() if self.pedal == "g3" else {}
         query = self.search.text().strip().lower()
-        self.tree.blockSignals(True)
-        self.tree.clear()
-        groups = {}
-        pick = None
-        for typ in effect_info.TYPES:
-            groups[typ] = []
+        groups = {typ: [] for typ in effect_info.TYPES}
         for e in cat.values():
             info = effect_info.get(e)
             hay = f"{e.name} {info.name} {info.desc} {effects.CATS[info.type][0]}".lower()
             if query and query not in hay:
                 continue
             groups.setdefault(info.type, []).append((e, info))
+        key = (self.pedal, query, tuple(sorted(off)),
+               tuple((typ, tuple((e.id, e.name, e.cat, i.name, i.edited) for e, i in items)) for typ, items in groups.items()))
+        self._refresh_memory()
+        if key == self._shown_key:
+            return
+        self._shown_key = key
+        while self.col.count():
+            it = self.col.takeAt(0)
+            w = it.widget()
+            if w is not None:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
+        shown = 0
         for typ, items in groups.items():
             if not items:
                 continue
             total = sum(sz.get(e.id, {}).get("total", 0) for e, _ in items)
-            top = QTreeWidgetItem([f"{effects.CATS[typ][0]}  ({len(items)})", "", kb(total) if sz else "", ""])
-            top.setForeground(0, QBrush(QColor(effects.CATS[typ][1]).lighter(150)))
-            f = top.font(0)
-            f.setBold(True)
-            top.setFont(0, f)
-            top.setFlags(top.flags() & ~Qt.ItemIsSelectable)
-            self.tree.addTopLevelItem(top)
+            colour = effects.CATS[typ][1]
+            head = QLabel(f"<span style='color:{QColor(colour).lighter(150).name()}'>{effects.CATS[typ][0]}</span>"
+                          f"<span style='color:#8d909a; font-weight:normal'>  ·  {len(items)} "
+                          f"{t('efeito(s)', 'effect(s)')}{'  ·  ' + kb(total) if sz else ''}</span>")
+            head.setObjectName("h2")
+            self.col.addWidget(head)
+            cards = []
             for e, info in sorted(items, key=lambda x: x[0].name.lower()):
-                s = sz.get(e.id)
-                it = QTreeWidgetItem([e.name, info.name, kb(s["total"]) if s else "", num(e.cost) if e.cost else ""])
-                it.setData(0, Qt.UserRole, e.id)
-                it.setToolTip(1, effect_info.effect_tip(e))
-                if e.id in off:
-                    for c in range(4):
-                        it.setForeground(c, QBrush(QColor("#6b6f78")))
-                    it.setText(1, (info.name + "  · " if info.name else "") + t("desabilitado", "disabled"))
-                top.addChild(it)
-                if e.id == keep:
-                    pick = it
-            top.setExpanded(True)
-        self.tree.blockSignals(False)
-        if pick is not None:
-            self.tree.setCurrentItem(pick)
-        self._show(cat.get(keep) if pick is not None else None)
-        self._refresh_memory()
+                card = EffectCard(e, info, sz.get(e.id), e.id in off)
+                card.clicked.connect(self.open)
+                cards.append(card)
+                shown += 1
+            box = CardGrid(cards)
+            box._lay(max(1, (self.body.width() + 12) // (CARD_W + 12)))
+            self.col.addWidget(box)
+        if not shown:
+            self.col.addWidget(label(t("Nenhum efeito com essa busca.", "No effect matches the search."), "muted"))
+        self.col.addStretch(1)
 
-    def _picked(self, item, _prev):
-        eid = item.data(0, Qt.UserRole) if item is not None else None
-        self._show(self.catalogue().get(eid) if eid is not None else None)
+    def open(self, eid):
+        e = self.catalogue().get(eid)
+        if e is not None:
+            EffectDialog(self, e).exec()
 
-    # ------------------------------------------------------------ detail
-    def _show(self, e):
-        self.cur = e
-        on = e is not None
-        for w in (self.f_name, self.f_type, self.f_desc, self.f_params, self.b_save, self.b_reset):
-            w.setEnabled(on)
-        self.d_saved.setText("")
-        if not on:
-            self.d_title.setText(t("Escolha um efeito na lista", "Pick an effect in the list"))
-            self.d_facts.setText("")
-            self.d_toggle.hide()
-            for w in (self.f_abbr, self.f_name):
-                w.clear()
-            self.f_desc.clear()
-            self.f_params.setRowCount(0)
-            return
-        info = effect_info.get(e)
-        self.d_title.setText(info.title)
-        facts = [f"ID {e.id}", t(f"custo de DSP {num(e.cost)}", f"DSP cost {num(e.cost)}")]
-        s = sizes().get(e.id) if self.pedal == "g3" else None
-        if s and not e.custom:
-            facts.append(t(f"ocupa {kb(s['total'])} só dele (código {kb(s['code'])}, tela {kb(s['art'])})",
-                           f"takes {kb(s['total'])} of its own (code {kb(s['code'])}, screen {kb(s['art'])})"))
-            if s["code"] == 0:
-                facts.append(t("o código é compartilhado com outros efeitos", "its code is shared with other effects"))
-        if e.custom:
-            facts.append(t("efeito do PedalForge", "PedalForge effect"))
-        if info.edited:
-            facts.append(t("editado por você", "edited by you"))
-        self.d_facts.setText(" · ".join(facts))
-        can = self.pedal == "g3" and not e.custom and e.id not in NOT_DISABLED
-        self.d_toggle.setVisible(can)
-        if can:
-            off = e.id in disabled(self.win.cfg)
-            self.d_toggle.setText(t("Habilitar", "Enable") if off else t("Desabilitar", "Disable"))
-            self.d_toggle.setObjectName("" if off else "danger")
-            self.d_toggle.style().unpolish(self.d_toggle)
-            self.d_toggle.style().polish(self.d_toggle)
-        self.f_abbr.setText(e.name)
-        self.f_name.setText(info.name)
-        self.f_type.setCurrentIndex(max(0, self.f_type.findData(info.type)))
-        self.f_desc.setPlainText(info.desc)
-        self.f_params.setRowCount(len(e.params))
-        for r, (pn, mx, df) in enumerate(e.params):
-            for c, v in enumerate((pn, f"0–{mx}", str(df))):
-                cell = QTableWidgetItem(v)
-                cell.setFlags(cell.flags() & ~Qt.ItemIsEditable)
-                self.f_params.setItem(r, c, cell)
-            self.f_params.setItem(r, 3, QTableWidgetItem(info.params.get(pn, "")))
-        self.f_params.resizeRowsToContents()
-
-    def _save(self):
-        e = self.cur
-        if e is None:
-            return
-        knobs = {self.f_params.item(r, 0).text(): (self.f_params.item(r, 3).text() if self.f_params.item(r, 3) else "")
-                 for r in range(self.f_params.rowCount())}
-        try:
-            effect_info.save(e, self.f_name.text(), self.f_type.currentData(), self.f_desc.toPlainText(), knobs)
-        except OSError as err:
-            QMessageBox.warning(self, "PedalForge", t(f"Não deu para salvar: {err}", f"Could not save: {err}"))
-            return
-        self._changed()
-        self.d_saved.setText(t("Salvo.", "Saved."))
-
-    def _reset(self):
-        if self.cur is None:
-            return
-        effect_info.reset(self.cur)
-        self._changed()
-        self.d_saved.setText(t("Padrão restaurado.", "Defaults restored."))
-
-    def _changed(self):
-        """The editor's catalogue takes the new types (colour, chips) and tips."""
+    def changed(self):
+        """The editor's catalogue takes the new types (colour, chips) and tips; the cards are redrawn."""
         ed = self.win.editor_page
         ed._cat_key = None
-        msg = self.d_saved.text()
+        self._shown_key = None
         self.refresh()
-        self.d_saved.setText(msg)
         if ed.patch is not None:
             ed._refresh_all()
-
-    def _toggle(self):
-        e = self.cur
-        if e is None:
-            return
-        cfg = self.win.cfg
-        off = e.id not in disabled(cfg)
-        set_disabled(cfg, e.id, off)
-        settings.save(cfg)
-        self.refresh()
-        self.win.statusBar().showMessage(
-            t(f"{e.name} desabilitado para a próxima imagem.", f"{e.name} disabled for the next image.") if off else
-            t(f"{e.name} habilitado de novo.", f"{e.name} enabled again."), 6000)

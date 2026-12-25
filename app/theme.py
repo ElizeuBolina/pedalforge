@@ -136,6 +136,8 @@ QTreeWidget#fxTree::item {{ padding: 3px 2px; }}
 QTreeWidget#fxTree::item:selected, QTableWidget#fxParams::item:selected {{ background: {ACCENT_BG}; color: #ffe0a8; }}
 QTreeWidget#fxTree::item:hover:!selected {{ background: #26282e; }}
 QHeaderView::section {{ background: {PANEL}; color: {TEXT2}; border: none; border-bottom: 1px solid {BORDER2}; padding: 5px 6px; }}
+QFrame#fxCard {{ background: {PANEL}; border: 1px solid #262830; border-radius: 10px; }}
+QFrame#fxCard:hover {{ background: #202228; border-color: #3a3d46; }}
 QTableWidget#fxParams QLineEdit {{ padding: 2px 4px; border-radius: 3px; }}
 QSlider::groove:horizontal {{ height: 4px; background: #33363e; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 2px; }}
