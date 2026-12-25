@@ -19,8 +19,9 @@ The image must still end at 0xF3000: g3_rebuild_image.py puts the zero padding i
 section in the RAM the cut sounds used (from 0xC0110AD0 up), so the new sections keep their
 FREE_RAM window. CabIR's own window grows to section 17 (CABIR_LIMIT, 32 KB: 10 IRs of 1024).
 
-Built and checked statically only (22/12/2026): images with 5 and 10 IRs of 1024, 372 MHz and
-the tuner end at 0xF3000 with the 5 entries on the click. Not flashed yet.
+Built and checked statically (22/12/2026): images with 5 and 10 IRs of 1024, 372 MHz and the
+tuner end at 0xF3000 with the 5 entries on the click. Flashed on a G3 (22-24/12/2026, 5 and 6 IRs
+of 1024 with 372 MHz and the tuner): the rhythm plays only the click.
 """
 import struct
 

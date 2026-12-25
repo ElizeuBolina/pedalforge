@@ -104,7 +104,7 @@ Gravado e conferido numa G3 (22/12/2026), com 372 MHz ligado.
 
 Os 5 sons do ritmo (bumbo, caixa, chimbal fechado e aberto, clique) ocupam a seção 17 (`0xC0110000`, 90.172 B). Com **Tirar a bateria do ritmo da G3** ligado (Configurações), o `g3_rhythm.py` aponta as 5 entradas da tabela de sons (registro `.cinit` em `0xC00D5D50`) para o clique e o `g3_rebuild_image.py --replace-section` corta a seção 17 para só o clique (2.768 B). O metrônomo (padrões GUIDE e Metro) e todos os outros padrões tocam o clique; o código da Zoom não muda.
 
-Os 87.404 B liberados vão para as seções novas: a janela do CabIR cresce para 32 KB (até 10 IRs de 1024 pontos, com 372 MHz e o afinador). A imagem continua terminando em `0xF3000`: o enchimento de zeros vai numa seção na RAM que os sons cortados usavam. Para ter a bateria de volta, desligue, gere e grave de novo. Montado e conferido sem a pedaleira (5 e 10 IRs de 1024 com 372 MHz e o afinador); **ainda não gravado**.
+Os 87.404 B liberados vão para as seções novas: a janela do CabIR cresce para 32 KB (até 10 IRs de 1024 pontos, com 372 MHz e o afinador). A imagem continua terminando em `0xF3000`: o enchimento de zeros vai numa seção na RAM que os sons cortados usavam. Para ter a bateria de volta, desligue, gere e grave de novo. Montado e conferido sem a pedaleira (5 e 10 IRs de 1024 com 372 MHz e o afinador) e gravado numa G3 (22–24/12/2026, 5 e 6 IRs de 1024 com 372 MHz e o afinador): o ritmo toca só o clique.
 
 ## Scripts
 

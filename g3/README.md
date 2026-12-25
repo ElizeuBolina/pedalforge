@@ -104,7 +104,7 @@ Flashed and checked on a G3 (22/12/2026), with 372 MHz on.
 
 The rhythm's 5 one-shot sounds (kick, snare, closed and open hi-hat, click) fill section 17 (`0xC0110000`, 90,172 B). With **Tirar a bateria do ritmo da G3** on (Configurações), `g3_rhythm.py` points the 5 entries of the sound table (`.cinit` record at `0xC00D5D50`) at the click and `g3_rebuild_image.py --replace-section` cuts section 17 down to the click (2,768 B). The metronome (GUIDE and Metro patterns) and every other pattern play the click; Zoom's code is not changed.
 
-The 87,404 B freed go to the new sections: CabIR's window grows to 32 KB (up to 10 IRs of 1024 taps, with 372 MHz and the tuner). The image still ends at `0xF3000`: the zero padding goes in a filler section in the RAM the cut sounds used. To get the drums back, turn it off, build and flash again. Built and checked statically (5 and 10 IRs of 1024 with 372 MHz and the tuner); **not flashed yet**.
+The 87,404 B freed go to the new sections: CabIR's window grows to 32 KB (up to 10 IRs of 1024 taps, with 372 MHz and the tuner). The image still ends at `0xF3000`: the zero padding goes in a filler section in the RAM the cut sounds used. To get the drums back, turn it off, build and flash again. Built and checked statically (5 and 10 IRs of 1024 with 372 MHz and the tuner), and flashed on a G3 (22–24/12/2026, 5 and 6 IRs of 1024 with 372 MHz and the tuner): the rhythm plays only the click.
 
 ## Scripts
 
