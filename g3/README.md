@@ -108,6 +108,7 @@ The hook goes in its own AIS section at `0xC0100000` when the flash has 300 B le
 | `g3_cabir_sim.py` / `g3_compare_cabs.py` | Simulate original CAB × IR converted to a CAB × CabIR (FIR). |
 | `g3_measure.py` | Measures the pedal's response with a sweep recorded through the USB interface. |
 | `cabir/` | CabIR code (C for C674x), build, IR header generators, filters and art. |
+| [`sim/`](sim/README.md) | Pedal simulator: runs an effect's C code on the PC on a WAV, as the G3 calls it, and draws its screen. |
 | [`nam/`](nam/README.md) | NAM A2 Lite capture as an effect (feasibility test, no CabIR in the image). |
 
 ## Documentation
