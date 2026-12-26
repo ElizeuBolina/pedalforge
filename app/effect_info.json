@@ -53,123 +53,1036 @@
     "Cent": "Desafinação, em cents."
   },
   "effects": {
-    "M-Filter": {"name": "Filtro de envelope (Moog)", "desc": "Filtro de envelope no estilo do MF-101 da Moog: a frequência do filtro abre conforme a força da palhetada, dando um som tipo 'wah automático' e funky.", "params": {"Freq": "Frequência inicial do filtro.", "Type": "Tipo de filtro: passa-baixas, passa-banda ou passa-altas.", "Chara": "Inclinação do filtro (2 ou 4 polos).", "VLCTY": "Liga a sensibilidade à dinâmica: a abertura do filtro acompanha a força da palhetada."}},
-    "TheVibe": {"name": "Uni-Vibe", "desc": "Modelo do Uni-Vibe, o vibrato/chorus pulsante de fase usado por Jimi Hendrix e Robin Trower.", "params": {"Bias": "Polarização do circuito: muda o caráter da modulação.", "Wave": "Forma da onda do LFO.", "Mode": "Vibrato (só o som modulado) ou chorus (mistura com o original)."}},
-    "Z-Organ": {"name": "Simulador de órgão", "desc": "Transforma a guitarra num som de órgão, com vozes uma oitava acima e abaixo.", "params": {"Upper": "Volume da voz uma oitava acima.", "Lower": "Volume da voz uma oitava abaixo."}},
-    "Slicer": {"name": "Slicer (corte rítmico)", "desc": "Corta o som em padrões rítmicos, como se o volume fosse ligado e desligado no tempo.", "params": {"PTTRN": "Padrão rítmico do corte (20 padrões).", "THRSH": "Nível mínimo de sinal para o efeito começar a cortar."}},
-    "PhaseDly": {"name": "Delay com phaser", "desc": "Delay em que as repetições passam por um phaser.", "params": {"Rate": "Velocidade do phaser nas repetições.", "Color": "Tipo de phaser aplicado às repetições."}},
-    "FilterDly": {"name": "Delay com filtro", "desc": "Delay em que as repetições passam por um filtro que varia (efeito tipo wah automático nas repetições).", "params": {"Rate": "Velocidade da varredura do filtro.", "Depth": "Profundidade da varredura do filtro."}},
-    "PitchDly": {"name": "Delay com pitch shift", "desc": "Delay em que as repetições saem com outra afinação.", "params": {"Pitch": "Transposição das repetições, em semitons."}},
-    "StereoDly": {"name": "Delay estéreo", "desc": "Delay com tempos, realimentação e volumes separados para os canais esquerdo e direito.", "params": {"TimeL": "Tempo do delay no canal esquerdo.", "TimeR": "Tempo do delay no canal direito.", "LchFB": "Realimentação do canal esquerdo.", "RchFB": "Realimentação do canal direito.", "LchLv": "Volume das repetições no canal esquerdo.", "RchLv": "Volume das repetições no canal direito."}},
-    "BitCrush": {"name": "Bit crusher", "desc": "Reduz a resolução digital do som, criando uma distorção lo-fi tipo videogame antigo.", "params": {"Bit": "Resolução em bits: menos bits, som mais sujo.", "SMPL": "Redução da taxa de amostragem: mais alto, som mais áspero."}},
-    "Bomber": {"name": "Bomber (explosão)", "desc": "Efeito especial que dispara um som de explosão ou percussão quando você ataca as cordas.", "params": {"PTTRN": "Tipo de som disparado.", "Decay": "Duração do som disparado.", "THRSH": "Força de palhetada necessária para disparar.", "Power": "Intensidade da explosão."}},
-    "DuoPhase": {"name": "Phaser duplo", "desc": "Dois phasers independentes (A e B), em série ou em paralelo, para movimentos complexos.", "params": {"RateA": "Velocidade do phaser A.", "RateB": "Velocidade do phaser B.", "ResoA": "Ressonância do phaser A.", "ResoB": "Ressonância do phaser B.", "Link": "Como os dois phasers se ligam (separados, série ou paralelo).", "DPT_A": "Profundidade do phaser A.", "DPT_B": "Profundidade do phaser B."}},
-    "MonoSynth": {"name": "Sintetizador monofônico", "desc": "Sintetizador que segue a nota tocada (uma nota por vez) e gera uma onda sintética.", "params": {"Synth": "Volume do som sintetizado.", "Wave": "Forma de onda do sintetizador.", "Speed": "Portamento: velocidade com que o som desliza de uma nota para a outra."}},
-    "SeqFLTR": {"name": "Filtro sequencial", "desc": "Filtro que muda de frequência em passos, como um sequenciador de sintetizador.", "params": {"Step": "Número de passos da sequência.", "PTTRN": "Padrão da sequência.", "Speed": "Velocidade da sequência.", "Shape": "Suavidade da transição entre os passos."}},
-    "RndmFLTR": {"name": "Filtro aleatório", "desc": "Filtro que muda de frequência de forma aleatória.", "params": {"Speed": "Velocidade da mudança.", "Type": "Tipo de filtro: passa-baixas, passa-banda ou passa-altas.", "Chara": "Inclinação do filtro."}},
-    "WarpPhase": {"name": "Warp phaser", "desc": "Phaser cuja varredura muda de sentido, criando um som que 'entorta'.", "params": {"DRCTN": "Sentido da varredura."}},
-    "TrgHldDly": {"name": "Delay com trigger e hold", "desc": "Captura um trecho do som quando a palhetada passa do limiar e o repete.", "params": {"Duty": "Duração do trecho repetido.", "THRSH": "Força de palhetada que dispara a captura."}},
-    "Cho+Dly": {"name": "Chorus + Delay", "desc": "Chorus e delay juntos num só efeito, para economizar slot."},
-    "Cho+Rev": {"name": "Chorus + Reverb", "desc": "Chorus e reverb juntos num só efeito."},
-    "Dly+Rev": {"name": "Delay + Reverb", "desc": "Delay e reverb juntos num só efeito."},
-    "Comp+Phsr": {"name": "Compressor + Phaser", "desc": "Compressor seguido de phaser, num só efeito.", "params": {"Rate": "Velocidade do phaser.", "Color": "Tipo de phaser."}},
-    "Comp+AWah": {"name": "Compressor + Auto-wah", "desc": "Compressor seguido de auto-wah, num só efeito.", "params": {"Sense": "Sensibilidade do auto-wah à palhetada."}},
-    "FLG+VCho": {"name": "Flanger + Chorus vintage", "desc": "Flanger e chorus vintage juntos num só efeito.", "params": {"FlgDp": "Profundidade do flanger.", "FlgRt": "Velocidade do flanger."}},
-    "Comp+OD": {"name": "Compressor + Overdrive", "desc": "Compressor seguido de overdrive, num só efeito."},
-    "Comp": {"name": "Compressor (MXR Dyna Comp)", "desc": "Compressor no estilo do MXR Dyna Comp: iguala o volume das notas e aumenta a sustentação.", "params": {"Sense": "Quantidade de compressão.", "ATTCK": "Ataque rápido ou lento."}},
-    "RackComp": {"name": "Compressor de rack", "desc": "Compressor de estúdio com controles de limiar, razão e ataque."},
-    "M Comp": {"name": "Compressor natural", "desc": "Compressor com ajuste mais suave e natural que o RackComp."},
-    "SlowATTCK": {"name": "Slow attack (efeito violino)", "desc": "Faz o volume de cada nota crescer devagar, como um violino ou o uso do botão de volume.", "params": {"Time": "Tempo que o volume leva para subir.", "Curve": "Curva da subida do volume."}},
-    "ZNR": {"name": "Redutor de ruído Zoom", "desc": "Redução de ruído da Zoom: corta o chiado nas pausas sem cortar o fim das notas.", "params": {"THRSH": "Nível abaixo do qual o ruído é cortado.", "DETCT": "De onde vem o sinal de detecção: da entrada do efeito ou da entrada da pedaleira."}},
-    "NoiseGate": {"name": "Noise gate", "desc": "Corta o som abaixo do limiar, silenciando ruído entre as notas."},
-    "DirtyGate": {"name": "Noise gate vintage", "desc": "Noise gate com fechamento brusco, no estilo das portas de ruído antigas."},
-    "GraphicEQ": {"name": "Equalizador gráfico de 6 bandas", "desc": "Equalizador com 6 bandas fixas, cada uma de -12 a +12 dB.", "params": {"160": "Ganho em 160 Hz (graves).", "400": "Ganho em 400 Hz (médio-graves).", "800": "Ganho em 800 Hz (médios).", "3.2k": "Ganho em 3,2 kHz (médio-agudos).", "6.4k": "Ganho em 6,4 kHz (agudos).", "12k": "Ganho em 12 kHz (brilho)."}},
-    "ParaEQ": {"name": "Equalizador paramétrico de 2 bandas", "desc": "Equalizador com duas bandas de frequência, largura e ganho ajustáveis.", "params": {"Freq1": "Frequência da banda 1.", "Q1": "Largura da banda 1: maior Q, banda mais estreita.", "Gain1": "Ganho da banda 1, de -12 a +12 dB.", "Freq2": "Frequência da banda 2.", "Q2": "Largura da banda 2.", "Gain2": "Ganho da banda 2, de -12 a +12 dB."}},
-    "CombFLTR": {"name": "Filtro pente", "desc": "Filtro pente: realça e corta frequências em intervalos regulares, parecido com um flanger parado.", "params": {"HiDMP": "Atenuação dos agudos do som filtrado."}},
-    "AutoWah": {"name": "Auto-wah", "desc": "Wah que abre conforme a força da palhetada."},
-    "Resonance": {"name": "Filtro ressonante", "desc": "Filtro ressonante que reage à palhetada, com o som fechando em vez de abrir."},
-    "Step": {"name": "Step (filtro em degraus)", "desc": "Filtro que muda em degraus, criando um som picotado.", "params": {"Depth": "Profundidade da variação do filtro.", "Rate": "Velocidade dos degraus."}},
-    "Cry": {"name": "Cry (talk box)", "desc": "Filtro que imita uma talk box: o som 'fala' conforme a palhetada.", "params": {"Range": "Faixa de frequências do efeito."}},
-    "Octave": {"name": "Octaver", "desc": "Acrescenta uma e duas oitavas abaixo da nota tocada.", "params": {"Oct1": "Volume da voz uma oitava abaixo.", "Oct2": "Volume da voz duas oitavas abaixo.", "Chara": "Caráter da voz grave."}},
-    "Tremolo": {"name": "Tremolo", "desc": "Varia o volume periodicamente, como o tremolo dos amplificadores antigos.", "params": {"Wave": "Forma de onda do tremolo (triangular, dente de serra, quadrada) e sua inclinação."}},
-    "Phaser": {"name": "Phaser", "desc": "Phaser clássico: um som que gira, como o MXR Phase 90.", "params": {"Color": "Tipo de phaser (4 ou 8 estágios, com ou sem realimentação)."}},
-    "RingMod": {"name": "Modulador em anel", "desc": "Multiplica o sinal por uma frequência, criando um som metálico, tipo sino.", "params": {"Freq": "Frequência que modula o sinal."}},
-    "Chorus": {"name": "Chorus", "desc": "Chorus mono que dobra o som com uma cópia levemente desafinada e atrasada, deixando-o mais largo e cheio.", "params": {"Depth": "Profundidade: quanto o atraso varia, ou seja, o quanto o chorus desafina.", "Rate": "Velocidade da oscilação (de cerca de 0,1 a 5,6 Hz).", "Tone": "Timbre só da parte com efeito (7 deixa o som sem alteração)."}},
-    "Detune": {"name": "Detune", "desc": "Mistura uma cópia levemente desafinada e fixa (sem oscilar), engrossando o som.", "params": {"Cent": "Desafinação da cópia, em cents (centésimos de semitom).", "PreD": "Atraso da cópia desafinada."}},
-    "VintageCE": {"name": "Chorus vintage (Boss CE-1)", "desc": "Chorus no estilo do Boss CE-1, quente e com leve compressão.", "params": {"Comp": "Compressão do sinal antes do chorus."}},
-    "StereoCho": {"name": "Chorus estéreo", "desc": "Chorus com os canais esquerdo e direito em fases opostas, para um som largo em estéreo."},
-    "Ensemble": {"name": "Ensemble", "desc": "Chorus com vários atrasos de fases diferentes, dando um som rico, como um conjunto de cordas."},
-    "VinFLNGR": {"name": "Flanger vintage (MXR)", "desc": "Flanger analógico no estilo do MXR M-117R, com o som de 'avião'."},
-    "DynaFLNGR": {"name": "Flanger dinâmico", "desc": "Flanger cuja intensidade acompanha a força da palhetada."},
-    "Vibrato": {"name": "Vibrato", "desc": "Varia a afinação periodicamente, como um vibrato de alavanca automático."},
-    "PitchSHFT": {"name": "Pitch shifter", "desc": "Transpõe o som (polifônico): da oitava abaixo a duas acima, misturado ao original.", "params": {"Shift": "Transposição em semitons: de uma oitava abaixo a uma acima, ou duas oitavas acima."}},
-    "BendCho": {"name": "Bend chorus", "desc": "Chorus em que cada nota começa com um bend de afinação.", "params": {"Time": "Tempo do bend.", "Mode": "Dispara o bend a cada nota ou só nas notas fortes."}},
-    "MonoPitch": {"name": "Pitch shifter monofônico", "desc": "Pitch shifter para uma nota por vez, com menos atraso e artefatos que o polifônico."},
-    "HPS": {"name": "Harmonizador inteligente", "desc": "Gera uma harmonia que segue a escala e o tom escolhidos.", "params": {"Scale": "Intervalo e tipo de escala da harmonia (terças, quartas etc., maior ou menor).", "Key": "Tom da música (de C a B)."}},
-    "Delay": {"name": "Delay digital", "desc": "Delay digital limpo, com até 5 segundos."},
-    "TapeEcho": {"name": "Eco de fita", "desc": "Simula um eco de fita (como o Roland Space Echo), com repetições que perdem brilho."},
-    "ModDelay": {"name": "Delay modulado", "desc": "Delay com modulação nas repetições, como um leve chorus.", "params": {"Rate": "Velocidade da modulação das repetições."}},
-    "AnalogDly": {"name": "Delay analógico", "desc": "Simula um delay analógico (BBD): repetições quentes e mais escuras."},
-    "ReverseDL": {"name": "Delay reverso", "desc": "Toca as repetições de trás para frente."},
-    "MultiTapD": {"name": "Delay multitap", "desc": "Delay com várias repetições em tempos diferentes, formando padrões rítmicos.", "params": {"PTTRN": "Padrão das repetições."}},
-    "DynaDelay": {"name": "Delay dinâmico", "desc": "Delay cujo volume das repetições depende da força com que se toca: tocando forte, as repetições baixam.", "params": {"Sense": "Sensibilidade à força da palhetada."}},
-    "Hall": {"name": "Reverb de salão (hall)", "desc": "Reverb de um salão de concertos: amplo e longo."},
-    "Room": {"name": "Reverb de sala", "desc": "Reverb de uma sala pequena: curto e natural."},
-    "TiledRoom": {"name": "Reverb de sala azulejada", "desc": "Reverb de uma sala com azulejos (banheiro): brilhante."},
-    "Spring": {"name": "Reverb de mola", "desc": "Simula o reverb de mola dos amplificadores Fender."},
-    "Arena": {"name": "Reverb de arena", "desc": "Reverb de um estádio: muito grande e com pré-atraso longo."},
-    "EarlyRef": {"name": "Reflexões iniciais", "desc": "Só as primeiras reflexões do ambiente, sem a cauda do reverb.", "params": {"Shape": "Envoltória das reflexões: de reversa a decrescente."}},
-    "Air": {"name": "Air (ambiência)", "desc": "Ambiência que dá profundidade e espaço ao som.", "params": {"Size": "Tamanho do ambiente.", "Ref": "Quantidade de reflexões nas paredes."}},
-    "Flanger": {"name": "Flanger", "desc": "Flanger com o som de 'jato', com ressonância e pré-atraso ajustáveis."},
-    "HD Reverb": {"name": "Reverb de alta definição", "desc": "Reverb de alta qualidade, com filtro passa-altas para não embolar os graves."},
-    "PedalVx": {"name": "Wah Vox (pedal)", "desc": "Wah no estilo do Vox V847, controlado pelo pedal de expressão.", "params": {"Freq": "Frequência do wah (com o pedal, a posição dele)."}},
-    "PedalCry": {"name": "Wah Cry Baby (pedal)", "desc": "Wah no estilo do Dunlop Cry Baby, controlado pelo pedal de expressão.", "params": {"Freq": "Frequência do wah (com o pedal, a posição dele)."}},
-    "PDL Pitch": {"name": "Pitch no pedal (whammy)", "desc": "Varia a afinação com o pedal de expressão, como o DigiTech Whammy.", "params": {"Color": "Faixa e direção da variação de afinação.", "Mode": "Modo do pedal."}},
-    "PDL MnPit": {"name": "Pitch monofônico no pedal", "desc": "Variação de afinação pelo pedal de expressão, para uma nota por vez.", "params": {"Color": "Faixa e direção da variação de afinação.", "Mode": "Modo do pedal."}},
-    "Booster": {"name": "Booster", "desc": "Aumenta o volume e o ganho sem mudar muito o timbre: empurra o amplificador ou dá volume para solos."},
-    "OverDrive": {"name": "Overdrive (Boss OD-1)", "desc": "Overdrive suave e médio no estilo do Boss OD-1."},
-    "T Scream": {"name": "Tube Screamer (Ibanez TS808)", "desc": "Overdrive Ibanez TS808 Tube Screamer: realça os médios. Com ganho baixo e volume alto, empurra o amplificador; sozinho, serve para blues."},
-    "Governor": {"name": "Guv'nor (Marshall)", "desc": "Distorção Marshall Guv'nor: o som de um Marshall num pedal."},
-    "Dist+": {"name": "Distortion+ (MXR)", "desc": "Distorção MXR Distortion+, simples e áspera (Randy Rhoads)."},
-    "Dist 1": {"name": "DS-1 (Boss)", "desc": "Distorção Boss DS-1, brilhante e clássica."},
-    "Squeak": {"name": "RAT (ProCo)", "desc": "Distorção ProCo RAT: crua, chega perto do fuzz. Grunge e rock alternativo."},
-    "FuzzSmile": {"name": "Fuzz Face", "desc": "Fuzz Face (Dallas Arbiter), o fuzz vintage de Hendrix e Gilmour."},
-    "GreatMuff": {"name": "Big Muff Pi (Electro-Harmonix)", "desc": "Fuzz Big Muff: grosso e com muita sustentação."},
-    "MetalWRLD": {"name": "Metal Zone (Boss MT-2)", "desc": "Distorção Boss MT-2 Metal Zone: muito ganho e médios cavados."},
-    "HotBox": {"name": "Hotbox (Matchless)", "desc": "Pré-amplificador valvulado Matchless Hotbox num pedal: crunch com cara de válvula."},
-    "Z Wild": {"name": "Z Wild", "desc": "Overdrive da Zoom com boost, para rock pesado e metal (estilo Zakk Wylde)."},
-    "Lead": {"name": "Lead", "desc": "Distorção da Zoom para solos, suave e com sustentação."},
-    "ExtremeDS": {"name": "Extreme distortion", "desc": "Distorção da Zoom com ganho extremo."},
-    "Aco.Sim": {"name": "Simulador de violão", "desc": "Faz a guitarra elétrica soar como um violão.", "params": {"Top": "Realce do som das cordas (ataque e brilho).", "Body": "Ressonância do corpo do violão."}},
-    "Z Clean": {"name": "Z Clean", "desc": "Pré-amplificador limpo da Zoom."},
-    "Z MP1": {"name": "Z MP1", "desc": "Pré da Zoom inspirado no ADA MP-1: ganho alto, som de rack dos anos 90."},
-    "Z Bottom": {"name": "Z Bottom", "desc": "Distorção da Zoom com graves reforçados, para afinações baixas."},
-    "Z Dream": {"name": "Z Dream", "desc": "Distorção da Zoom para solos, inspirada no Mesa/Boogie Road King."},
-    "Z Scream": {"name": "Z Scream", "desc": "Distorção da Zoom com muito ganho, para solos."},
-    "Z Neos": {"name": "Z Neos", "desc": "Crunch da Zoom com cara de Vox."},
-    "FD COMBO": {"name": "Fender Twin Reverb '65", "desc": "Fender Twin Reverb de 1965: limpo, alto e brilhante; só começa a saturar com muito ganho."},
-    "DELUXE-R": {"name": "Fender Deluxe Reverb '65", "desc": "Fender Deluxe Reverb de 1965: limpo que satura de leve. Country, blues, indie."},
-    "FD VIBRO": {"name": "Fender Vibroverb '63", "desc": "Fender Vibroverb de 1963: limpo a crunch leve, surf e blues."},
-    "US BLUES": {"name": "Fender Tweed Bassman '59", "desc": "Fender Tweed Bassman de 1959: crunch gordo de blues, satura cedo."},
-    "VX COMBO": {"name": "Vox AC30 (Top Boost)", "desc": "Vox AC30 Top Boost: limpo cristalino a crunch britânico (Beatles, Queen, U2)."},
-    "VX JMI": {"name": "Vox AC30 (JMI)", "desc": "Vox AC30 dos primeiros anos (JMI): mais brilhante e satura antes que o VX COMBO."},
-    "BG CRUNCH": {"name": "Mesa/Boogie Mark (crunch)", "desc": "Mesa/Boogie da série Mark, canal crunch: crunch firme e solos de blues-rock."},
-    "BG DRIVE": {"name": "Mesa/Boogie Dual Rectifier", "desc": "Mesa/Boogie Dual Rectifier: ganho alto moderno, nu-metal e metal."},
-    "MATCH 30": {"name": "Matchless DC-30", "desc": "Matchless DC-30: classe A boutique, limpo a crunch, com brilho."},
-    "CAR DRIVE": {"name": "Carr Mercury", "desc": "Carr Mercury: boutique, limpo a ganho médio, quente."},
-    "TW ROCK": {"name": "Two-Rock Emerald 50", "desc": "Two-Rock Emerald 50: limpo boutique a drive suave, solos de blues-rock (estilo John Mayer)."},
-    "TONE CITY": {"name": "Tone City (Zoom)", "desc": "Amplificador de estilo britânico da Zoom: limpo a crunch médio."},
-    "HW STACK": {"name": "Hiwatt Custom 100", "desc": "Hiwatt Custom 100: muita folga para o limpo e crunch de rock quando empurrado (The Who, Gilmour)."},
-    "TANGERINE": {"name": "Orange", "desc": "Orange: crunch britânico grosso, stoner rock."},
-    "B-BREAKER": {"name": "Marshall Bluesbreaker 1962", "desc": "Marshall 1962 Bluesbreaker: crunch de blues quente (Clapton, disco Beano)."},
-    "MS 1959": {"name": "Marshall Super Lead 1959 (Plexi)", "desc": "Marshall 1959 Super Lead (Plexi): o crunch do rock clássico (Hendrix, Van Halen)."},
-    "MS CRUNCH": {"name": "Marshall JCM800", "desc": "Marshall JCM800 2203: rock e hard rock dos anos 80, punk."},
-    "MS DRIVE": {"name": "Marshall JCM2000 DSL100", "desc": "Marshall JCM2000 DSL100: Marshall de ganho mais alto, hard rock e solos."},
-    "BGN DRIVE": {"name": "Bogner Ecstasy", "desc": "Bogner Ecstasy: ganho alto suave, solos cantados."},
-    "DZ DRIVE": {"name": "Diezel Herbert", "desc": "Diezel Herbert: ganho muito alto e firme, metal moderno."},
-    "ALIEN": {"name": "Engl Invader", "desc": "Engl Invader: ganho alto moderno, metal."},
-    "REVO-1": {"name": "Krank Revolution 1", "desc": "Krank Revolution 1: metal agressivo de ganho alto (estilo Dimebag)."},
-    "CabIR": {"name": "Gabinete por IR (PedalForge)", "type": "cab", "desc": "Efeito do PedalForge: simula o gabinete com respostas ao impulso (IRs) gravadas na pedaleira.", "params": {"IR": "Qual IR usar, entre as gravadas na imagem.", "HPF": "Corte de graves depois da IR.", "LPF": "Corte de agudos depois da IR."}},
-    "NAM": {"name": "NAM (Neural Amp Modeler)", "type": "cab", "desc": "Efeito do PedalForge: um amplificador capturado com o Neural Amp Modeler, com gabinete por IR.", "params": {"Input": "Ganho de entrada do modelo: como o volume que chega ao amplificador.", "Mix": "Quanto do som do NAM entra junto com o original.", "IR": "Gabinete: 0 sem gabinete, 1 em diante as IRs gravadas.", "HPF": "Corte de graves depois da IR.", "LPF": "Corte de agudos depois da IR."}}
+    "M-Filter": {
+      "name": "Filtro de envelope (Moog)",
+      "desc": {
+        "pt": "Filtro de envelope no estilo do MF-101 da Moog: a frequência do filtro abre conforme a força da palhetada, dando um som tipo 'wah automático' e funky. Como funciona: um detector de envelope acompanha a força da palhetada e usa esse nível para abrir a frequência de um filtro (passa-baixas, passa-banda ou passa-altas, com 2 ou 4 polos). Quanto mais forte a palhetada, mais o filtro abre. A detecção de envelope é provavelmente uma retificação seguida de suavização.",
+        "en": "Filtro de envelope no estilo do MF-101 da Moog: a frequência do filtro abre conforme a força da palhetada, dando um som tipo 'wah automático' e funky. How it works: an envelope follower tracks how hard you pick and uses that level to open the cutoff of a filter (low-pass, band-pass or high-pass, 2 or 4 poles). The harder you pick, the more the filter opens. The envelope detection is probably a rectifier followed by smoothing."
+      },
+      "params": {
+        "Freq": "Frequência inicial do filtro.",
+        "Type": "Tipo de filtro: passa-baixas, passa-banda ou passa-altas.",
+        "Chara": "Inclinação do filtro (2 ou 4 polos).",
+        "VLCTY": "Liga a sensibilidade à dinâmica: a abertura do filtro acompanha a força da palhetada."
+      }
+    },
+    "TheVibe": {
+      "name": "Uni-Vibe",
+      "desc": {
+        "pt": "Modelo do Uni-Vibe, o vibrato/chorus pulsante de fase usado por Jimi Hendrix e Robin Trower. Como funciona: um LFO, lido de uma tabela de forma de onda, varre a frequência de uma cadeia de filtros de defasagem em série, criando o som pulsante de fase. No modo vibrato só o sinal modulado sai; no chorus ele é misturado ao sinal original.",
+        "en": "Modelo do Uni-Vibe, o vibrato/chorus pulsante de fase usado por Jimi Hendrix e Robin Trower. How it works: an LFO, read from a waveform table, sweeps the frequency of a series chain of phase-shift filters, creating the pulsing phase sound. In vibrato mode only the modulated signal comes out; in chorus mode it is mixed with the original signal."
+      },
+      "params": {
+        "Bias": "Polarização do circuito: muda o caráter da modulação.",
+        "Wave": "Forma da onda do LFO.",
+        "Mode": "Vibrato (só o som modulado) ou chorus (mistura com o original)."
+      }
+    },
+    "Z-Organ": {
+      "name": "Simulador de órgão",
+      "desc": "Transforma a guitarra num som de órgão, com vozes uma oitava acima e abaixo.",
+      "params": {
+        "Upper": "Volume da voz uma oitava acima.",
+        "Lower": "Volume da voz uma oitava abaixo."
+      }
+    },
+    "Slicer": {
+      "name": "Slicer (corte rítmico)",
+      "desc": {
+        "pt": "Corta o som em padrões rítmicos, como se o volume fosse ligado e desligado no tempo. Como funciona: um padrão rítmico de 20 passos, guardado em tabela, decide quando o som passa e quando é cortado. Um detector de nível com limiar (THRSH) só ativa os cortes quando há sinal; provavelmente as transições são suavizadas para evitar cliques.",
+        "en": "Corta o som em padrões rítmicos, como se o volume fosse ligado e desligado no tempo. How it works: a 20-step rhythm pattern, stored in a table, decides when the sound passes and when it is cut. A level detector with a threshold (THRSH) only enables the cuts when there is signal; the transitions are probably smoothed to avoid clicks."
+      },
+      "params": {
+        "PTTRN": "Padrão rítmico do corte (20 padrões).",
+        "THRSH": "Nível mínimo de sinal para o efeito começar a cortar."
+      }
+    },
+    "PhaseDly": {
+      "name": "Delay com phaser",
+      "desc": {
+        "pt": "Delay em que as repetições passam por um phaser. Como funciona: um delay cujas repetições passam por um phaser, que desloca fases de frequências com filtros passa-tudo controlados por um LFO. Provavelmente o som atrasado é misturado ao original.",
+        "en": "Delay em que as repetições passam por um phaser. How it works: a delay whose repeats pass through a phaser, which shifts frequency phases with all-pass filters driven by an LFO. The delayed sound is probably mixed with the original."
+      },
+      "params": {
+        "Rate": "Velocidade do phaser nas repetições.",
+        "Color": "Tipo de phaser aplicado às repetições."
+      }
+    },
+    "FilterDly": {
+      "name": "Delay com filtro",
+      "desc": {
+        "pt": "Delay em que as repetições passam por um filtro que varia (efeito tipo wah automático nas repetições). Como funciona: uma linha de atraso com buffer circular cujas repetições passam por um filtro, e a frequência desse filtro é varrida periodicamente por um LFO (oscilador de baixa frequência), dando um efeito de wah nas repetições. O som atrasado é misturado ao original.",
+        "en": "Delay em que as repetições passam por um filtro que varia (efeito tipo wah automático nas repetições). How it works: a delay line with a circular buffer whose repeats pass through a filter, and the filter cutoff is swept periodically by an LFO (low-frequency oscillator), giving a wah-like effect on the repeats. The delayed sound is mixed with the original."
+      },
+      "params": {
+        "Rate": "Velocidade da varredura do filtro.",
+        "Depth": "Profundidade da varredura do filtro."
+      }
+    },
+    "PitchDly": {
+      "name": "Delay com pitch shift",
+      "desc": {
+        "pt": "Delay em que as repetições saem com outra afinação. Como funciona: uma linha de atraso circular é lida por duas posições que andam em velocidades diferentes, com cruzamento suave entre elas; por isso as repetições saem com outra afinação. As repetições são realimentadas no buffer, como em um delay comum.",
+        "en": "Delay em que as repetições saem com outra afinação. How it works: a circular delay line is read at two positions moving at different speeds, crossfaded smoothly between them; this is why the repeats come out at a different pitch. The repeats are fed back into the buffer, like a regular delay."
+      },
+      "params": {
+        "Pitch": "Transposição das repetições, em semitons."
+      }
+    },
+    "StereoDly": {
+      "name": "Delay estéreo",
+      "desc": {
+        "pt": "Delay com tempos, realimentação e volumes separados para os canais esquerdo e direito. Como funciona: duas linhas de atraso independentes, uma para cada lado, cada uma com seu tempo, realimentação e volume de repetições. Provavelmente parte do sinal atrasado volta à entrada para gerar as repetições.",
+        "en": "Delay com tempos, realimentação e volumes separados para os canais esquerdo e direito. How it works: two independent delay lines, one per side, each with its own time, feedback and repeat level. Part of the delayed signal probably feeds back to the input to create the repeats."
+      },
+      "params": {
+        "TimeL": "Tempo do delay no canal esquerdo.",
+        "TimeR": "Tempo do delay no canal direito.",
+        "LchFB": "Realimentação do canal esquerdo.",
+        "RchFB": "Realimentação do canal direito.",
+        "LchLv": "Volume das repetições no canal esquerdo.",
+        "RchLv": "Volume das repetições no canal direito."
+      }
+    },
+    "BitCrush": {
+      "name": "Bit crusher",
+      "desc": {
+        "pt": "Reduz a resolução digital do som, criando uma distorção lo-fi tipo videogame antigo. Como funciona: reduz a resolução de cada amostra do sinal (menos bits) e reduz a taxa em que o valor é atualizado, gerando um chiado digital tipo videogame antigo. Provavelmente a redução é feita por arredondamento em degraus e segurando o valor entre amostras.",
+        "en": "Reduz a resolução digital do som, criando uma distorção lo-fi tipo videogame antigo. How it works: reduces the resolution of each sample (fewer bits) and lowers how often the value is updated, creating a retro digital grit. The reduction is probably done by rounding to steps and holding the value between samples."
+      },
+      "params": {
+        "Bit": "Resolução em bits: menos bits, som mais sujo.",
+        "SMPL": "Redução da taxa de amostragem: mais alto, som mais áspero."
+      }
+    },
+    "Bomber": {
+      "name": "Bomber (explosão)",
+      "desc": {
+        "pt": "Efeito especial que dispara um som de explosão ou percussão quando você ataca as cordas. Como funciona: o pedal detecta o ataque da palhetada quando ele passa do limiar (THRSH) e dispara um som pré-programado de explosão ou percussão, com duração e intensidade ajustáveis. Provavelmente o som disparado é um envelope de ruído ou uma amostra, e não o próprio sinal da guitarra.",
+        "en": "Efeito especial que dispara um som de explosão ou percussão quando você ataca as cordas. How it works: the pedal detects a pick attack when it passes the threshold (THRSH) and triggers a built-in explosion or percussion sound, with adjustable length and intensity. The triggered sound is probably a noise envelope or a sample, not your guitar signal itself."
+      },
+      "params": {
+        "PTTRN": "Tipo de som disparado.",
+        "Decay": "Duração do som disparado.",
+        "THRSH": "Força de palhetada necessária para disparar.",
+        "Power": "Intensidade da explosão."
+      }
+    },
+    "DuoPhase": {
+      "name": "Phaser duplo",
+      "desc": {
+        "pt": "Dois phasers independentes (A e B), em série ou em paralelo, para movimentos complexos. Como funciona: dois phasers independentes, cada um uma cadeia de filtros all-pass cuja frequência é movida por um LFO; o sinal de cada um é misturado ao original, criando as variações de fase. O parâmetro Link define se os dois trabalham separados, em série ou em paralelo.",
+        "en": "Dois phasers independentes (A e B), em série ou em paralelo, para movimentos complexos. How it works: two independent phasers, each a chain of all-pass filters whose frequency is swept by an LFO; each output is mixed with the original signal, creating the phase variations. The Link setting decides whether they run separately, in series or in parallel."
+      },
+      "params": {
+        "RateA": "Velocidade do phaser A.",
+        "RateB": "Velocidade do phaser B.",
+        "ResoA": "Ressonância do phaser A.",
+        "ResoB": "Ressonância do phaser B.",
+        "Link": "Como os dois phasers se ligam (separados, série ou paralelo).",
+        "DPT_A": "Profundidade do phaser A.",
+        "DPT_B": "Profundidade do phaser B."
+      }
+    },
+    "MonoSynth": {
+      "name": "Sintetizador monofônico",
+      "desc": {
+        "pt": "Sintetizador que segue a nota tocada (uma nota por vez) e gera uma onda sintética. Como funciona: o sinal é analisado para estimar a nota tocada (uma por vez) e um oscilador com tabela de forma de onda gera um som sintetizado nessa altura. Provavelmente há um deslizamento (portamento) entre as notas, e o som sintetizado é misturado ao original.",
+        "en": "Sintetizador que segue a nota tocada (uma nota por vez) e gera uma onda sintética. How it works: the signal is analysed to estimate the note being played (one at a time), and a wave-table oscillator generates a synthesized sound at that pitch. A glide (portamento) between notes is probably included, and the synth sound is mixed with the original."
+      },
+      "params": {
+        "Synth": "Volume do som sintetizado.",
+        "Wave": "Forma de onda do sintetizador.",
+        "Speed": "Portamento: velocidade com que o som desliza de uma nota para a outra."
+      }
+    },
+    "SeqFLTR": {
+      "name": "Filtro sequencial",
+      "desc": {
+        "pt": "Filtro que muda de frequência em passos, como um sequenciador de sintetizador. Como funciona: um filtro cuja frequência muda passo a passo, seguindo um padrão de valores que avança no ritmo da Velocidade. A transição entre os passos é suavizada, e a frequência é limitada a uma faixa.",
+        "en": "Filtro que muda de frequência em passos, como um sequenciador de sintetizador. How it works: a filter whose frequency changes step by step, following a pattern of values that advances at the Speed rate. Transitions between steps are smoothed, and the frequency is kept within a range."
+      },
+      "params": {
+        "Step": "Número de passos da sequência.",
+        "PTTRN": "Padrão da sequência.",
+        "Speed": "Velocidade da sequência.",
+        "Shape": "Suavidade da transição entre os passos."
+      }
+    },
+    "RndmFLTR": {
+      "name": "Filtro aleatório",
+      "desc": {
+        "pt": "Filtro que muda de frequência de forma aleatória. Como funciona: um gerador de números pseudoaleatórios muda a frequência do filtro em intervalos definidos pela velocidade (Speed), criando uma variação irregular em vez de um wah periódico. O tipo (passa-baixas, passa-banda ou passa-altas) e a inclinação são escolhidos nos controles.",
+        "en": "Filtro que muda de frequência de forma aleatória. How it works: a pseudo-random number generator changes the filter frequency at intervals set by the speed (Speed), creating irregular movement instead of a periodic wah. The type (low-pass, band-pass or high-pass) and the slope are chosen with the controls."
+      },
+      "params": {
+        "Speed": "Velocidade da mudança.",
+        "Type": "Tipo de filtro: passa-baixas, passa-banda ou passa-altas.",
+        "Chara": "Inclinação do filtro."
+      }
+    },
+    "WarpPhase": {
+      "name": "Warp phaser",
+      "desc": {
+        "pt": "Phaser cuja varredura muda de sentido, criando um som que 'entorta'. Como funciona: um phaser, com cadeia de filtros all-pass cuja frequência é varrida por um LFO, e o limite da varredura faz o movimento mudar de sentido, dando o som 'torto'. O parâmetro DRCTN escolhe o sentido.",
+        "en": "Phaser cuja varredura muda de sentido, criando um som que 'entorta'. How it works: a phaser, with a chain of all-pass filters whose frequency is swept by an LFO; when the sweep reaches a limit the movement reverses direction, giving the 'warped' sound. The DRCTN setting chooses the direction."
+      },
+      "params": {
+        "DRCTN": "Sentido da varredura."
+      }
+    },
+    "TrgHldDly": {
+      "name": "Delay com trigger e hold",
+      "desc": {
+        "pt": "Captura um trecho do som quando a palhetada passa do limiar e o repete. Como funciona: quando a palhetada ultrapassa o limiar (THRSH), o efeito captura um trecho do sinal num buffer circular e o repete em loop, com a duração definida por Duty.",
+        "en": "Captura um trecho do som quando a palhetada passa do limiar e o repete. How it works: when the picking passes the threshold (THRSH), the effect captures a segment of the signal into a circular buffer and repeats it in a loop, with the length set by Duty."
+      },
+      "params": {
+        "Duty": "Duração do trecho repetido.",
+        "THRSH": "Força de palhetada que dispara a captura."
+      }
+    },
+    "Cho+Dly": {
+      "name": "Chorus + Delay",
+      "desc": {
+        "pt": "Chorus e delay juntos num só efeito, para economizar slot. Como funciona: junta um chorus (linha de atraso curta cuja leitura é movida por um LFO) com um delay (repetições mais longas), somados ao sinal original. Provavelmente as duas partes usam o mesmo buffer de atraso com leituras em posições diferentes.",
+        "en": "Chorus e delay juntos num só efeito, para economizar slot. How it works: combines a chorus (a short delay line whose read position is moved by an LFO) with a delay (longer repeats), added to the original signal. The two parts probably share one delay buffer read at different positions."
+      }
+    },
+    "Cho+Rev": {
+      "name": "Chorus + Reverb",
+      "desc": {
+        "pt": "Chorus e reverb juntos num só efeito. Como funciona: provavelmente um chorus (cópia do sinal com atraso variável, controlado por LFO) é combinado com um reverb (redes de linhas de atraso com realimentação) no mesmo bloco de processamento. As duas partes são misturadas ao som original.",
+        "en": "Chorus e reverb juntos num só efeito. How it works: probably a chorus (a copy of the signal with a varying delay, driven by an LFO) is combined with a reverb (networks of feedback delay lines) in the same processing block. Both parts are mixed with the original sound."
+      }
+    },
+    "Dly+Rev": {
+      "name": "Delay + Reverb",
+      "desc": {
+        "pt": "Delay e reverb juntos num só efeito. Como funciona: combina em um só efeito um delay (linha de atraso com realimentação e várias leituras) e uma reverberação (várias linhas de atraso em paralelo com realimentação). Provavelmente o delay vem antes e a reverb depois, em série.",
+        "en": "Delay e reverb juntos num só efeito. How it works: combines in one effect a delay (a feedback delay line with several read taps) and a reverb (several parallel feedback delay lines). Probably the delay comes first and the reverb after it, in series."
+      }
+    },
+    "Comp+Phsr": {
+      "name": "Compressor + Phaser",
+      "desc": {
+        "pt": "Compressor seguido de phaser, num só efeito. Como funciona: primeiro um compressor nivela o volume, depois o sinal passa por um phaser, com filtros all-pass cuja frequência é varrida por um LFO. Provavelmente a parte do phaser fica em rotinas compartilhadas.",
+        "en": "Compressor seguido de phaser, num só efeito. How it works: first a compressor evens out the volume, then the signal goes through a phaser, with all-pass filters whose frequency is swept by an LFO. The phaser part is probably in shared routines."
+      },
+      "params": {
+        "Rate": "Velocidade do phaser.",
+        "Color": "Tipo de phaser."
+      }
+    },
+    "Comp+AWah": {
+      "name": "Compressor + Auto-wah",
+      "desc": {
+        "pt": "Compressor seguido de auto-wah, num só efeito. Como funciona: primeiro um compressor reduz a diferença entre notas fortes e fracas; depois um auto-wah usa o nível do sinal para mover um filtro, abrindo o som conforme você palheta. Provavelmente o nível é medido por um seguidor de envelope.",
+        "en": "Compressor seguido de auto-wah, num só efeito. How it works: first a compressor reduces the difference between loud and soft notes; then an auto-wah uses the signal level to move a filter, opening the tone as you pick harder. The level is probably tracked by an envelope follower."
+      },
+      "params": {
+        "Sense": "Sensibilidade do auto-wah à palhetada."
+      }
+    },
+    "FLG+VCho": {
+      "name": "Flanger + Chorus vintage",
+      "desc": {
+        "pt": "Flanger e chorus vintage juntos num só efeito. Como funciona: linhas de atraso curtas com buffer circular, com o tempo de atraso varrido por um LFO. Provavelmente um caminho é um flanger (com realimentação, para o efeito de pente) e o outro um chorus mais suave; as duas partes são somadas ao sinal original.",
+        "en": "Flanger e chorus vintage juntos num só efeito. How it works: short delay lines with circular buffers, with the delay time swept by an LFO. Probably one path is a flanger (with feedback, for the comb-filter sweep) and the other a softer chorus; both are added to the original signal."
+      },
+      "params": {
+        "FlgDp": "Profundidade do flanger.",
+        "FlgRt": "Velocidade do flanger."
+      }
+    },
+    "Comp+OD": {
+      "name": "Compressor + Overdrive",
+      "desc": {
+        "pt": "Compressor seguido de overdrive, num só efeito. Como funciona: um compressor, que acompanha o nível do sinal com um seguidor de envelope suavizado e reduz o ganho dos sinais fortes, seguido de um overdrive que satura o resultado.",
+        "en": "Compressor seguido de overdrive, num só efeito. How it works: a compressor, which tracks the signal level with a smoothed envelope follower and reduces gain on loud passages, followed by an overdrive that saturates the result."
+      }
+    },
+    "Comp": {
+      "name": "Compressor (MXR Dyna Comp)",
+      "desc": {
+        "pt": "Compressor no estilo do MXR Dyna Comp: iguala o volume das notas e aumenta a sustentação. Como funciona: um detector de nível acompanha o volume do sinal e reduz o ganho nos picos, nivelando as notas e aumentando a sustentação. Provavelmente Sense define a taxa de compressão e ATTCK a velocidade do ataque.",
+        "en": "Compressor no estilo do MXR Dyna Comp: iguala o volume das notas e aumenta a sustentação. How it works: a level detector tracks the signal volume and reduces gain on peaks, evening out notes and increasing sustain. Sense probably sets the amount of compression and ATTCK the attack speed."
+      },
+      "params": {
+        "Sense": "Quantidade de compressão.",
+        "ATTCK": "Ataque rápido ou lento."
+      }
+    },
+    "RackComp": {
+      "name": "Compressor de rack",
+      "desc": {
+        "pt": "Compressor de estúdio com controles de limiar, razão e ataque. Como funciona: compressor de estúdio que reduz o ganho quando o sinal passa do limiar, na razão escolhida, com controle de ataque. Provavelmente o nível é medido por um seguidor de envelope e o ganho muda suavemente.",
+        "en": "Compressor de estúdio com controles de limiar, razão e ataque. How it works: a studio compressor that reduces gain when the signal passes the threshold, at the chosen ratio, with an attack control. The level is probably tracked by an envelope follower and the gain changes smoothly."
+      }
+    },
+    "M Comp": {
+      "name": "Compressor natural",
+      "desc": {
+        "pt": "Compressor com ajuste mais suave e natural que o RackComp. Como funciona: provavelmente um detector de nível acompanha a amplitude do sinal e reduz o ganho acima de um limiar, com ataque e liberação mais suaves que os do RackComp. Código compartilhado com o RackComp, então o detalhe exato não aparece aqui.",
+        "en": "Compressor com ajuste mais suave e natural que o RackComp. How it works: probably a level detector follows the signal amplitude and reduces gain above a threshold, with a smoother attack and release than RackComp. The code is shared with RackComp, so the exact detail is not visible here."
+      }
+    },
+    "SlowATTCK": {
+      "name": "Slow attack (efeito violino)",
+      "desc": {
+        "pt": "Faz o volume de cada nota crescer devagar, como um violino ou o uso do botão de volume. Como funciona: um detector mede a amplitude de cada nota (valor absoluto suavizado) e, a cada ataque, o ganho sobe gradualmente como uma rampa, em um tempo ajustável, pela curva escolhida. Assim a nota nasce devagar, sem ataque de palheta.",
+        "en": "Faz o volume de cada nota crescer devagar, como um violino ou o uso do botão de volume. How it works: a detector measures the amplitude of each note (smoothed absolute value) and, at each attack, the gain rises gradually as a ramp over an adjustable time, following the chosen curve. The note swells in slowly with no pick attack."
+      },
+      "params": {
+        "Time": "Tempo que o volume leva para subir.",
+        "Curve": "Curva da subida do volume."
+      }
+    },
+    "ZNR": {
+      "name": "Redutor de ruído Zoom",
+      "desc": {
+        "pt": "Redução de ruído da Zoom: corta o chiado nas pausas sem cortar o fim das notas. Como funciona: um detector de nível acompanha o sinal; quando ele cai abaixo do limiar (THRSH), o som é cortado para eliminar o chiado nas pausas. Provavelmente um ganho com abertura e fechamento suaves evita cortar o fim das notas.",
+        "en": "Redução de ruído da Zoom: corta o chiado nas pausas sem cortar o fim das notas. How it works: a level detector follows the signal; when it drops below the threshold (THRSH), the sound is cut to remove hiss during pauses. A gain that opens and closes smoothly probably keeps the ends of notes intact."
+      },
+      "params": {
+        "THRSH": "Nível abaixo do qual o ruído é cortado.",
+        "DETCT": "De onde vem o sinal de detecção: da entrada do efeito ou da entrada da pedaleira."
+      }
+    },
+    "NoiseGate": {
+      "name": "Noise gate",
+      "desc": {
+        "pt": "Corta o som abaixo do limiar, silenciando ruído entre as notas. Como funciona: mede o nível do sinal e silencia o som quando ele fica abaixo do limiar, cortando o ruído entre as notas. Provavelmente usa um seguidor de envelope com ataque e liberação suaves.",
+        "en": "Corta o som abaixo do limiar, silenciando ruído entre as notas. How it works: measures the signal level and mutes the sound when it falls below the threshold, cutting noise between notes. It probably uses an envelope follower with smooth attack and release."
+      }
+    },
+    "DirtyGate": {
+      "name": "Noise gate vintage",
+      "desc": {
+        "pt": "Noise gate com fechamento brusco, no estilo das portas de ruído antigas. Como funciona: provavelmente um detector de nível mede o sinal e fecha o ganho quando ele cai abaixo do limiar, com fechamento brusco, como um noise gate comum. Código compartilhado com o NoiseGate, então o detalhe exato não aparece aqui.",
+        "en": "Noise gate com fechamento brusco, no estilo das portas de ruído antigas. How it works: probably a level detector measures the signal and closes the gain when it drops below the threshold, with an abrupt cutoff, like a typical noise gate. The code is shared with NoiseGate, so the exact detail is not visible here."
+      }
+    },
+    "GraphicEQ": {
+      "name": "Equalizador gráfico de 6 bandas",
+      "desc": {
+        "pt": "Equalizador com 6 bandas fixas, cada uma de -12 a +12 dB. Como funciona: seis filtros de banda fixa (em 160 Hz a 12 kHz) em cadeia, cada um com seu ganho de -12 a +12 dB; o som passa por eles e soma o ganho de cada faixa. Provavelmente cada banda é um filtro biquad.",
+        "en": "Equalizador com 6 bandas fixas, cada uma de -12 a +12 dB. How it works: six fixed-band filters (160 Hz to 12 kHz) in a chain, each with its own gain from -12 to +12 dB; the signal passes through them and each band adds or cuts its range. Probably each band is a biquad filter."
+      },
+      "params": {
+        "160": "Ganho em 160 Hz (graves).",
+        "400": "Ganho em 400 Hz (médio-graves).",
+        "800": "Ganho em 800 Hz (médios).",
+        "3.2k": "Ganho em 3,2 kHz (médio-agudos).",
+        "6.4k": "Ganho em 6,4 kHz (agudos).",
+        "12k": "Ganho em 12 kHz (brilho)."
+      }
+    },
+    "ParaEQ": {
+      "name": "Equalizador paramétrico de 2 bandas",
+      "desc": {
+        "pt": "Equalizador com duas bandas de frequência, largura e ganho ajustáveis. Como funciona: duas bandas de filtro (biquad) realçam ou atenuam a faixa escolhida, com frequência, ganho (Gain) e largura (Q) de cada banda. Provavelmente os filtros são do tipo peaking, um após o outro.",
+        "en": "Equalizador com duas bandas de frequência, largura e ganho ajustáveis. How it works: two filter bands (biquad) boost or cut the chosen range, each with its own frequency, gain (Gain) and width (Q). The filters are probably peaking types, one after the other."
+      },
+      "params": {
+        "Freq1": "Frequência da banda 1.",
+        "Q1": "Largura da banda 1: maior Q, banda mais estreita.",
+        "Gain1": "Ganho da banda 1, de -12 a +12 dB.",
+        "Freq2": "Frequência da banda 2.",
+        "Q2": "Largura da banda 2.",
+        "Gain2": "Ganho da banda 2, de -12 a +12 dB."
+      }
+    },
+    "CombFLTR": {
+      "name": "Filtro pente",
+      "desc": {
+        "pt": "Filtro pente: realça e corta frequências em intervalos regulares, parecido com um flanger parado. Como funciona: mistura o sinal com uma cópia atrasada de si mesmo, com realimentação, criando picos e vales de frequência em intervalos regulares, como um flanger parado. Provavelmente há uma atenuação dos agudos no caminho da realimentação.",
+        "en": "Filtro pente: realça e corta frequências em intervalos regulares, parecido com um flanger parado. How it works: mixes the signal with a delayed copy of itself, with feedback, creating evenly spaced frequency peaks and notches like a static flanger. There is probably a high-frequency damping in the feedback path."
+      },
+      "params": {
+        "HiDMP": "Atenuação dos agudos do som filtrado."
+      }
+    },
+    "AutoWah": {
+      "name": "Auto-wah",
+      "desc": {
+        "pt": "Wah que abre conforme a força da palhetada. Como funciona: provavelmente um seguidor de envelope mede a força da palhetada e abre a frequência de um filtro ressonante, produzindo o som de wah automático. Código compartilhado com o Resonance, então o detalhe exato não aparece aqui.",
+        "en": "Wah que abre conforme a força da palhetada. How it works: probably an envelope follower measures how hard you pick and opens the cutoff of a resonant filter, producing an automatic wah sound. The code is shared with Resonance, so the exact detail is not visible here."
+      }
+    },
+    "Resonance": {
+      "name": "Filtro ressonante",
+      "desc": {
+        "pt": "Filtro ressonante que reage à palhetada, com o som fechando em vez de abrir. Como funciona: um filtro com ressonância cuja frequência é controlada pelo envelope da palhetada, ou seja, pelo quanto você toca. A ressonância dá o pico característico; o efeito descrito fecha o filtro em vez de abrir. Provavelmente um filtro de estado variável ou biquad.",
+        "en": "Filtro ressonante que reage à palhetada, com o som fechando em vez de abrir. How it works: a resonant filter whose cutoff is controlled by the pick envelope, meaning how hard you play. The resonance gives the characteristic peak; the effect as described closes the filter instead of opening it. Probably a state-variable or biquad filter."
+      }
+    },
+    "Step": {
+      "name": "Step (filtro em degraus)",
+      "desc": {
+        "pt": "Filtro que muda em degraus, criando um som picotado. Como funciona: provavelmente uma linha de atraso curta modulada, como a família do chorus, mas com a posição de leitura mudando em degraus (não em curva suave). Rate define a velocidade dos degraus e Depth o tamanho da variação.",
+        "en": "Filtro que muda em degraus, criando um som picotado. How it works: probably a short modulated delay line, like the chorus family, but with the read position jumping in steps instead of a smooth curve. Rate sets the step speed and Depth the size of the variation."
+      },
+      "params": {
+        "Depth": "Profundidade da variação do filtro.",
+        "Rate": "Velocidade dos degraus."
+      }
+    },
+    "Cry": {
+      "name": "Cry (talk box)",
+      "desc": {
+        "pt": "Filtro que imita uma talk box: o som 'fala' conforme a palhetada. Como funciona: um filtro passa-faixa cuja frequência é movida pelo envelope da palhetada, dando a impressão de que o som 'fala'. Provavelmente a faixa de frequências é ajustada por tabelas de valores.",
+        "en": "Filtro que imita uma talk box: o som 'fala' conforme a palhetada. How it works: a band-pass filter whose frequency is moved by the picking envelope, giving the impression that the sound 'talks'. The frequency range is probably set from lookup tables."
+      },
+      "params": {
+        "Range": "Faixa de frequências do efeito."
+      }
+    },
+    "Octave": {
+      "name": "Octaver",
+      "desc": {
+        "pt": "Acrescenta uma e duas oitavas abaixo da nota tocada. Como funciona: provavelmente o sinal é analisado para estimar a frequência da nota tocada, e uma voz sintetizada uma oitava (Oct1) ou duas oitavas (Oct2) abaixo é gerada e somada ao som original. O caráter (Chara) ajusta a voz grave.",
+        "en": "Acrescenta uma e duas oitavas abaixo da nota tocada. How it works: probably the signal is analyzed to estimate the frequency of the note you play, and a synthesized voice one octave (Oct1) or two octaves (Oct2) below is generated and added to the original sound. The character (Chara) shapes the low voice."
+      },
+      "params": {
+        "Oct1": "Volume da voz uma oitava abaixo.",
+        "Oct2": "Volume da voz duas oitavas abaixo.",
+        "Chara": "Caráter da voz grave."
+      }
+    },
+    "Tremolo": {
+      "name": "Tremolo",
+      "desc": {
+        "pt": "Varia o volume periodicamente, como o tremolo dos amplificadores antigos. Como funciona: um LFO varia o volume do sinal periodicamente; o parâmetro Wave escolhe a forma da onda (triangular, dente de serra ou quadrada) e sua inclinação. Provavelmente um multiplicador de ganho controlado pelo LFO.",
+        "en": "Varia o volume periodicamente, como o tremolo dos amplificadores antigos. How it works: an LFO periodically varies the signal volume; the Wave setting chooses the waveform (triangle, sawtooth or square) and its slope. Probably a gain multiplier driven by the LFO."
+      },
+      "params": {
+        "Wave": "Forma de onda do tremolo (triangular, dente de serra, quadrada) e sua inclinação."
+      }
+    },
+    "Phaser": {
+      "name": "Phaser",
+      "desc": {
+        "pt": "Phaser clássico: um som que gira, como o MXR Phase 90. Como funciona: provavelmente uma cadeia de filtros all-pass (4 ou 8 estágios) cuja frequência é varrida por um LFO, misturada ao sinal original. Color escolhe o número de estágios e se há realimentação.",
+        "en": "Phaser clássico: um som que gira, como o MXR Phase 90. How it works: probably a chain of all-pass filters (4 or 8 stages) whose frequency is swept by an LFO, mixed with the original signal. Color selects the number of stages and whether feedback is used."
+      },
+      "params": {
+        "Color": "Tipo de phaser (4 ou 8 estágios, com ou sem realimentação)."
+      }
+    },
+    "RingMod": {
+      "name": "Modulador em anel",
+      "desc": {
+        "pt": "Multiplica o sinal por uma frequência, criando um som metálico, tipo sino. Como funciona: multiplica o sinal de entrada por um oscilador de frequência fixa, gerando soma e diferença de frequências, o que soa metálico e não harmônico. Provavelmente o oscilador é senoidal.",
+        "en": "Multiplica o sinal por uma frequência, criando um som metálico, tipo sino. How it works: multiplies the input signal by an oscillator at a set frequency, producing sum and difference frequencies that sound metallic and non-harmonic. The oscillator is probably a sine wave."
+      },
+      "params": {
+        "Freq": "Frequência que modula o sinal."
+      }
+    },
+    "Chorus": {
+      "name": "Chorus",
+      "desc": {
+        "pt": "Chorus mono que dobra o som com uma cópia levemente desafinada e atrasada, deixando-o mais largo e cheio. Como funciona: uma cópia do sinal passa por um atraso curto e variável, controlado por um LFO; esse atraso oscilante desafina levemente a cópia, e ela é misturada ao original para deixar o som mais largo e cheio. Provavelmente este é o modo mono de um bloco de modulação compartilhado.",
+        "en": "Chorus mono que dobra o som com uma cópia levemente desafinada e atrasada, deixando-o mais largo e cheio. How it works: a copy of the signal passes through a short, varying delay controlled by an LFO; this moving delay detunes the copy slightly, and it is mixed with the original to make the sound wider and fuller. This is probably the mono mode of a shared modulation block."
+      },
+      "params": {
+        "Depth": "Profundidade: quanto o atraso varia, ou seja, o quanto o chorus desafina.",
+        "Rate": "Velocidade da oscilação (de cerca de 0,1 a 5,6 Hz).",
+        "Tone": "Timbre só da parte com efeito (7 deixa o som sem alteração)."
+      }
+    },
+    "Detune": {
+      "name": "Detune",
+      "desc": {
+        "pt": "Mistura uma cópia levemente desafinada e fixa (sem oscilar), engrossando o som. Como funciona: uma cópia do sinal é desafinada de forma fixa (sem oscilar) e atrasada um pouco, e então misturada ao original, engrossando o som. Provavelmente a desafinação vem de uma leitura de buffer em velocidade ligeiramente diferente.",
+        "en": "Mistura uma cópia levemente desafinada e fixa (sem oscilar), engrossando o som. How it works: a copy of the signal is detuned by a fixed amount (not oscillating) and delayed slightly, then mixed with the original, thickening the sound. Probably the detuning comes from reading a buffer at a slightly different speed."
+      },
+      "params": {
+        "Cent": "Desafinação da cópia, em cents (centésimos de semitom).",
+        "PreD": "Atraso da cópia desafinada."
+      }
+    },
+    "VintageCE": {
+      "name": "Chorus vintage (Boss CE-1)",
+      "desc": {
+        "pt": "Chorus no estilo do Boss CE-1, quente e com leve compressão. Como funciona: provavelmente um compressor suave seguido de uma linha de atraso curta com leitura modulada por um LFO, misturada ao sinal. Comp controla a quantidade de compressão antes do chorus.",
+        "en": "Chorus no estilo do Boss CE-1, quente e com leve compressão. How it works: probably a gentle compressor followed by a short delay line with a read position modulated by an LFO, mixed with the signal. Comp controls the amount of compression before the chorus."
+      },
+      "params": {
+        "Comp": "Compressão do sinal antes do chorus."
+      }
+    },
+    "StereoCho": {
+      "name": "Chorus estéreo",
+      "desc": {
+        "pt": "Chorus com os canais esquerdo e direito em fases opostas, para um som largo em estéreo. Como funciona: uma linha de atraso curta cuja leitura é movida por um LFO; os canais esquerdo e direito recebem o LFO em fases opostas, criando um som largo. Provavelmente o sinal atrasado é misturado ao original.",
+        "en": "Chorus com os canais esquerdo e direito em fases opostas, para um som largo em estéreo. How it works: a short delay line whose read position is moved by an LFO; the left and right channels get the LFO in opposite phases, creating a wide sound. The delayed signal is probably mixed with the original."
+      }
+    },
+    "Ensemble": {
+      "name": "Ensemble",
+      "desc": {
+        "pt": "Chorus com vários atrasos de fases diferentes, dando um som rico, como um conjunto de cordas. Como funciona: várias linhas de atraso curto com buffer circular, cada uma modulada por LFO em fases diferentes; as cópias desafinadas são somadas ao sinal original, criando um som rico, como um conjunto de cordas.",
+        "en": "Chorus com vários atrasos de fases diferentes, dando um som rico, como um conjunto de cordas. How it works: several short delay lines with circular buffers, each modulated by an LFO at a different phase; the slightly detuned copies are added to the original signal, creating a rich, string-section sound."
+      }
+    },
+    "VinFLNGR": {
+      "name": "Flanger vintage (MXR)",
+      "desc": {
+        "pt": "Flanger analógico no estilo do MXR M-117R, com o som de 'avião'. Como funciona: uma cópia do sinal passa por um atraso curto que um LFO faz variar, e é somada ao original, criando o efeito de varredura de 'avião'. Provavelmente com realimentação, como nos flangers analógicos.",
+        "en": "Flanger analógico no estilo do MXR M-117R, com o som de 'avião'. How it works: a copy of the signal goes through a short delay that an LFO varies, and is summed with the original, creating the sweeping 'jet plane' effect. Probably with feedback, like analog flangers."
+      }
+    },
+    "DynaFLNGR": {
+      "name": "Flanger dinâmico",
+      "desc": {
+        "pt": "Flanger cuja intensidade acompanha a força da palhetada. Como funciona: provavelmente um flanger (linha de atraso curta modulada com realimentação) cuja profundidade é controlada pela força da palhetada, medida por um detector de envelope.",
+        "en": "Flanger cuja intensidade acompanha a força da palhetada. How it works: probably a flanger (short modulated delay line with feedback) whose depth is controlled by how hard the strings are picked, measured by an envelope detector."
+      }
+    },
+    "Vibrato": {
+      "name": "Vibrato",
+      "desc": {
+        "pt": "Varia a afinação periodicamente, como um vibrato de alavanca automático. Como funciona: uma linha de atraso curta cuja posição de leitura é movida por um LFO, variando a afinação de forma periódica. Provavelmente o som original não é misturado, ou é misturado muito pouco.",
+        "en": "Varia a afinação periodicamente, como um vibrato de alavanca automático. How it works: a short delay line whose read position is moved by an LFO, periodically varying the pitch. The original sound is probably not mixed in, or only very little."
+      }
+    },
+    "PitchSHFT": {
+      "name": "Pitch shifter",
+      "desc": {
+        "pt": "Transpõe o som (polifônico): da oitava abaixo a duas acima, misturado ao original. Como funciona: provavelmente o sinal é gravado num buffer e lido em outra velocidade por duas leituras cruzadas (crossfade), o que transpõe a nota sem mudar o tempo. A versão transposta é misturada ao som original. Código compartilhado com Detune e PDL Pitch.",
+        "en": "Transpõe o som (polifônico): da oitava abaixo a duas acima, misturado ao original. How it works: probably the signal is written to a buffer and read back at a different speed using two crossfaded read pointers, which shifts the pitch without changing the timing. The shifted version is mixed with the original sound. Code is shared with Detune and PDL Pitch."
+      },
+      "params": {
+        "Shift": "Transposição em semitons: de uma oitava abaixo a uma acima, ou duas oitavas acima."
+      }
+    },
+    "BendCho": {
+      "name": "Bend chorus",
+      "desc": {
+        "pt": "Chorus em que cada nota começa com um bend de afinação. Como funciona: um chorus, em que cópias com atraso curto têm a posição de leitura movida por um LFO (com interpolação). No início de cada nota a velocidade de leitura muda por um tempo e volta ao normal, criando o bend de afinação. O modo escolhe se o bend acontece em todas as notas ou só nas fortes.",
+        "en": "Chorus em que cada nota começa com um bend de afinação. How it works: a chorus in which short-delay copies have their read position moved by an LFO (with interpolation). At the start of each note the read speed changes for a while and then returns to normal, creating the pitch bend. The mode chooses whether the bend fires on every note or only on strong ones."
+      },
+      "params": {
+        "Time": "Tempo do bend.",
+        "Mode": "Dispara o bend a cada nota ou só nas notas fortes."
+      }
+    },
+    "MonoPitch": {
+      "name": "Pitch shifter monofônico",
+      "desc": {
+        "pt": "Pitch shifter para uma nota por vez, com menos atraso e artefatos que o polifônico. Como funciona: provavelmente um pitch shifter que lê o sinal gravado num buffer com duas posições de leitura que se cruzam (crossfade); a velocidade de leitura define a mudança de altura. Por tratar uma nota por vez, tem menos atraso e artefatos.",
+        "en": "Pitch shifter para uma nota por vez, com menos atraso e artefatos que o polifônico. How it works: probably a pitch shifter that reads the recorded signal from a buffer with two read positions crossfading; the read speed sets the pitch change. Since it handles one note at a time, it has less delay and fewer artifacts."
+      }
+    },
+    "HPS": {
+      "name": "Harmonizador inteligente",
+      "desc": {
+        "pt": "Gera uma harmonia que segue a escala e o tom escolhidos. Como funciona: cria uma cópia do sinal transposta para os intervalos escolhidos, ajustados à escala e ao tom selecionados. Provavelmente a transposição é feita com leituras cruzadas em uma linha de atraso.",
+        "en": "Gera uma harmonia que segue a escala e o tom escolhidos. How it works: creates a copy of the signal transposed to the chosen intervals, set to the selected scale and key. The transposition is probably done with crossfaded reads from a delay line."
+      },
+      "params": {
+        "Scale": "Intervalo e tipo de escala da harmonia (terças, quartas etc., maior ou menor).",
+        "Key": "Tom da música (de C a B)."
+      }
+    },
+    "Delay": {
+      "name": "Delay digital",
+      "desc": {
+        "pt": "Delay digital limpo, com até 5 segundos. Como funciona: o sinal é gravado num buffer digital e reproduzido com atraso de até 5 segundos; as repetições são realimentadas e misturadas ao som original. Código compartilhado com o AnalogDly.",
+        "en": "Delay digital limpo, com até 5 segundos. How it works: the signal is recorded into a digital buffer and played back with a delay of up to 5 seconds; the repeats are fed back and mixed with the original sound. Code is shared with AnalogDly."
+      }
+    },
+    "TapeEcho": {
+      "name": "Eco de fita",
+      "desc": {
+        "pt": "Simula um eco de fita (como o Roland Space Echo), com repetições que perdem brilho. Como funciona: um delay com realimentação, em que cada repetição passa por um filtro que tira agudos, imitando a perda de brilho da fita. Provavelmente há também uma pequena oscilação no ponto de leitura, imitando a instabilidade da fita.",
+        "en": "Simula um eco de fita (como o Roland Space Echo), com repetições que perdem brilho. How it works: a feedback delay in which each repeat passes through a filter that cuts treble, imitating tape loss of brightness. Probably there is also a slight wobble in the read position, imitating tape instability."
+      }
+    },
+    "ModDelay": {
+      "name": "Delay modulado",
+      "desc": {
+        "pt": "Delay com modulação nas repetições, como um leve chorus. Como funciona: provavelmente uma linha de atraso cuja posição de leitura é movida por um LFO lento; a repetição fica levemente ondulada, como um chorus suave, e é misturada ao sinal. Rate controla a velocidade da modulação.",
+        "en": "Delay com modulação nas repetições, como um leve chorus. How it works: probably a delay line whose read position is moved by a slow LFO; the repeats come out gently wavering, like a soft chorus, and are mixed with the signal. Rate controls the modulation speed."
+      },
+      "params": {
+        "Rate": "Velocidade da modulação das repetições."
+      }
+    },
+    "AnalogDly": {
+      "name": "Delay analógico",
+      "desc": {
+        "pt": "Simula um delay analógico (BBD): repetições quentes e mais escuras. Como funciona: uma linha de atraso que imita um delay de BBD: cada repetição passa por um filtro passa-baixas, ficando mais escura e quente. Provavelmente as repetições também recebem uma leve saturação.",
+        "en": "Simula um delay analógico (BBD): repetições quentes e mais escuras. How it works: a delay line that imitates a BBD delay: each repeat goes through a low-pass filter, becoming darker and warmer. The repeats probably also get light saturation."
+      }
+    },
+    "ReverseDL": {
+      "name": "Delay reverso",
+      "desc": {
+        "pt": "Toca as repetições de trás para frente. Como funciona: o sinal é gravado em blocos e as repetições são tocadas de trás para frente, com realimentação e mistura com o som original. Provavelmente o ponteiro de leitura do buffer anda no sentido inverso.",
+        "en": "Toca as repetições de trás para frente. How it works: the signal is recorded in blocks and the repeats are played backwards, with feedback and mixing with the original sound. Probably the buffer read pointer moves in reverse."
+      }
+    },
+    "MultiTapD": {
+      "name": "Delay multitap",
+      "desc": {
+        "pt": "Delay com várias repetições em tempos diferentes, formando padrões rítmicos. Como funciona: o sinal é gravado em um buffer e lido em várias posições fixas ao mesmo tempo, cada leitura com seu ganho; somadas, formam o padrão rítmico de repetições escolhido em PTTRN.",
+        "en": "Delay com várias repetições em tempos diferentes, formando padrões rítmicos. How it works: the signal is written to a buffer and read at several fixed positions at once, each read with its own gain; summed together they form the rhythmic repeat pattern chosen in PTTRN."
+      },
+      "params": {
+        "PTTRN": "Padrão das repetições."
+      }
+    },
+    "DynaDelay": {
+      "name": "Delay dinâmico",
+      "desc": {
+        "pt": "Delay cujo volume das repetições depende da força com que se toca: tocando forte, as repetições baixam. Como funciona: provavelmente uma linha de atraso com realimentação cujo volume das repetições é controlado por um detector de envelope da palhetada: tocando forte, as repetições são reduzidas conforme Sense.",
+        "en": "Delay cujo volume das repetições depende da força com que se toca: tocando forte, as repetições baixam. How it works: probably a delay line with feedback whose repeat volume is controlled by a pick-attack envelope detector: playing hard lowers the repeats, according to Sense."
+      },
+      "params": {
+        "Sense": "Sensibilidade à força da palhetada."
+      }
+    },
+    "Hall": {
+      "name": "Reverb de salão (hall)",
+      "desc": {
+        "pt": "Reverb de um salão de concertos: amplo e longo. Como funciona: várias linhas de atraso com realimentação se espalham e se misturam, formando uma cauda longa e ampla. Provavelmente a cauda é filtrada para soar mais natural.",
+        "en": "Reverb de um salão de concertos: amplo e longo. How it works: several delay lines with feedback spread out and mix together, forming a long, wide tail. The tail is probably filtered to sound more natural."
+      }
+    },
+    "Room": {
+      "name": "Reverb de sala",
+      "desc": {
+        "pt": "Reverb de uma sala pequena: curto e natural. Como funciona: provavelmente várias linhas de atraso curtas com realimentação suave geram reflexões densas que decaem rápido, formando a cauda de uma sala pequena. Código compartilhado com Hall, TiledRoom, Spring e Arena.",
+        "en": "Reverb de uma sala pequena: curto e natural. How it works: probably several short delay lines with gentle feedback create dense reflections that decay quickly, forming the tail of a small room. Code is shared with Hall, TiledRoom, Spring and Arena."
+      }
+    },
+    "TiledRoom": {
+      "name": "Reverb de sala azulejada",
+      "desc": {
+        "pt": "Reverb de uma sala com azulejos (banheiro): brilhante. Como funciona: a reverberação de uma sala é criada com várias linhas de atraso em paralelo, com realimentação, cujas saídas se somam. Por ser brilhante, provavelmente há pouco amortecimento dos agudos.",
+        "en": "Reverb de uma sala com azulejos (banheiro): brilhante. How it works: the room reverb is built from several parallel feedback delay lines whose outputs add together. Because it sounds bright, there is probably little high-frequency damping."
+      }
+    },
+    "Spring": {
+      "name": "Reverb de mola",
+      "desc": {
+        "pt": "Simula o reverb de mola dos amplificadores Fender. Como funciona: provavelmente um reverb algorítmico, com várias linhas de atraso em paralelo e realimentação, que imita a resposta de mola; o som reverberado é misturado ao seco.",
+        "en": "Simula o reverb de mola dos amplificadores Fender. How it works: probably an algorithmic reverb, with several delay lines in parallel and feedback, that imitates the spring response; the reverberated sound is mixed with the dry signal."
+      }
+    },
+    "Arena": {
+      "name": "Reverb de arena",
+      "desc": {
+        "pt": "Reverb de um estádio: muito grande e com pré-atraso longo. Como funciona: reverb com linhas de atraso longas e pré-atraso maior, para simular um espaço enorme como um estádio. Provavelmente usa a mesma base de reverb de salão, com tempos maiores.",
+        "en": "Reverb de um estádio: muito grande e com pré-atraso longo. How it works: a reverb with long delay lines and a longer pre-delay, to simulate a huge space like a stadium. It probably uses the same base as the hall reverb, with longer times."
+      }
+    },
+    "EarlyRef": {
+      "name": "Reflexões iniciais",
+      "desc": {
+        "pt": "Só as primeiras reflexões do ambiente, sem a cauda do reverb. Como funciona: o sinal é lido de vários pontos (toques) de um buffer de atraso, cada um com peso definido por uma envoltória (Shape), e somado ao som original, sem a cauda do reverb. Provavelmente usa o mesmo bloco de múltiplos toques do MultiTapD.",
+        "en": "Só as primeiras reflexões do ambiente, sem a cauda do reverb. How it works: the signal is read from several points (taps) of a delay buffer, each weighted by an envelope (Shape), and added to the original sound, without the reverb tail. It probably uses the same multi-tap block as MultiTapD."
+      },
+      "params": {
+        "Shape": "Envoltória das reflexões: de reversa a decrescente."
+      }
+    },
+    "Air": {
+      "name": "Air (ambiência)",
+      "desc": {
+        "pt": "Ambiência que dá profundidade e espaço ao som. Como funciona: o sinal é gravado em um buffer e lido em várias posições, somando reflexões que simulam paredes de um ambiente; as reflexões são realimentadas com filtragem, criando a cauda de espaço. Size muda o tamanho simulado e Ref a quantidade de reflexões.",
+        "en": "Ambiência que dá profundidade e espaço ao som. How it works: the signal is written to a buffer and read at several positions, summing reflections that imitate the walls of a room; the reflections are fed back with filtering, creating the tail of space. Size changes the simulated room size and Ref the number of reflections."
+      },
+      "params": {
+        "Size": "Tamanho do ambiente.",
+        "Ref": "Quantidade de reflexões nas paredes."
+      }
+    },
+    "Flanger": {
+      "name": "Flanger",
+      "desc": {
+        "pt": "Flanger com o som de 'jato', com ressonância e pré-atraso ajustáveis. Como funciona: uma cópia do sinal passa por um atraso curto e variável, movido por um LFO, e é somada ao original, criando o varrido de 'jato'. A ressonância realimenta parte da cópia para acentuar o pico, e o pré-atraso ajustável define onde a varredura começa.",
+        "en": "Flanger com o som de 'jato', com ressonância e pré-atraso ajustáveis. How it works: a copy of the signal goes through a short, variable delay moved by an LFO and is summed with the original, creating the jet-like sweep. Resonance feeds part of the copy back to accentuate the peak, and the adjustable pre-delay sets where the sweep starts."
+      }
+    },
+    "HD Reverb": {
+      "name": "Reverb de alta definição",
+      "desc": {
+        "pt": "Reverb de alta qualidade, com filtro passa-altas para não embolar os graves. Como funciona: provavelmente uma rede de reverb com várias linhas de atraso e realimentação, e um filtro passa-altas para evitar que os graves embolem a reverberação. Trata-se de código próprio, sem compartilhamento.",
+        "en": "Reverb de alta qualidade, com filtro passa-altas para não embolar os graves. How it works: probably a reverb network with several delay lines and feedback, plus a high-pass filter so the low end does not muddy the reverb. This is its own code, not shared."
+      }
+    },
+    "PedalVx": {
+      "name": "Wah Vox (pedal)",
+      "desc": {
+        "pt": "Wah no estilo do Vox V847, controlado pelo pedal de expressão. Como funciona: provavelmente um filtro passa-banda ressonante, cuja frequência é controlada pela posição do pedal de expressão (Freq).",
+        "en": "Wah no estilo do Vox V847, controlado pelo pedal de expressão. How it works: probably a resonant band-pass filter whose frequency is controlled by the expression pedal position (Freq)."
+      },
+      "params": {
+        "Freq": "Frequência do wah (com o pedal, a posição dele)."
+      }
+    },
+    "PedalCry": {
+      "name": "Wah Cry Baby (pedal)",
+      "desc": {
+        "pt": "Wah no estilo do Dunlop Cry Baby, controlado pelo pedal de expressão. Como funciona: filtro passa-faixa ressonante cuja frequência é ajustada pela posição do pedal de expressão, indo de graves a agudos. Provavelmente é um filtro de 2 polos.",
+        "en": "Wah no estilo do Dunlop Cry Baby, controlado pelo pedal de expressão. How it works: a resonant band-pass filter whose frequency is set by the expression pedal position, sweeping from bass to treble. It is probably a 2-pole filter."
+      },
+      "params": {
+        "Freq": "Frequência do wah (com o pedal, a posição dele)."
+      }
+    },
+    "PDL Pitch": {
+      "name": "Pitch no pedal (whammy)",
+      "desc": {
+        "pt": "Varia a afinação com o pedal de expressão, como o DigiTech Whammy. Como funciona: a posição do pedal de expressão muda a velocidade de leitura de um buffer de áudio, subindo ou descendo a afinação conforme a faixa e a direção escolhidas (Color). Provavelmente usa o mesmo mecanismo de leitura cruzada do pitch shifter. Código compartilhado com Detune e PitchSHFT.",
+        "en": "Varia a afinação com o pedal de expressão, como o DigiTech Whammy. How it works: the expression pedal position changes the read speed of an audio buffer, raising or lowering the pitch according to the range and direction chosen (Color). It probably uses the same crossfaded read mechanism as the pitch shifter. Code is shared with Detune and PitchSHFT."
+      },
+      "params": {
+        "Color": "Faixa e direção da variação de afinação.",
+        "Mode": "Modo do pedal."
+      }
+    },
+    "PDL MnPit": {
+      "name": "Pitch monofônico no pedal",
+      "desc": {
+        "pt": "Variação de afinação pelo pedal de expressão, para uma nota por vez. Como funciona: a afinação do sinal é transposta conforme a posição do pedal de expressão, para uma nota por vez. Provavelmente é uma leitura de buffer em velocidade variável, como um pitch shifter monofônico.",
+        "en": "Variação de afinação pelo pedal de expressão, para uma nota por vez. How it works: the pitch of the signal is shifted according to the expression pedal position, for one note at a time. Probably a buffer read at variable speed, like a monophonic pitch shifter."
+      },
+      "params": {
+        "Color": "Faixa e direção da variação de afinação.",
+        "Mode": "Modo do pedal."
+      }
+    },
+    "Booster": {
+      "name": "Booster",
+      "desc": {
+        "pt": "Aumenta o volume e o ganho sem mudar muito o timbre: empurra o amplificador ou dá volume para solos. Como funciona: aplica um ganho ao sinal, sem recorte forte, para aumentar o volume e empurrar a entrada do amplificador. Provavelmente usa um estágio de ganho com pouca saturação.",
+        "en": "Aumenta o volume e o ganho sem mudar muito o timbre: empurra o amplificador ou dá volume para solos. How it works: applies gain to the signal, without heavy clipping, to raise the volume and push the amplifier input. It probably uses a gain stage with little saturation."
+      }
+    },
+    "OverDrive": {
+      "name": "Overdrive (Boss OD-1)",
+      "desc": {
+        "pt": "Overdrive suave e médio no estilo do Boss OD-1. Como funciona: amplifica o sinal e o satura com uma curva que arredonda os picos (clipagem suave), gerando overdrive. Provavelmente há um filtro de tom depois da clipagem.",
+        "en": "Overdrive suave e médio no estilo do Boss OD-1. How it works: amplifies the signal and saturates it with a curve that rounds off the peaks (soft clipping), creating overdrive. There is probably a tone filter after the clipping."
+      }
+    },
+    "T Scream": {
+      "name": "Tube Screamer (Ibanez TS808)",
+      "desc": {
+        "pt": "Overdrive Ibanez TS808 Tube Screamer: realça os médios. Com ganho baixo e volume alto, empurra o amplificador; sozinho, serve para blues. Como funciona: provavelmente um pré-filtro realça os médios, o sinal é saturado por recorte (clipping) suave e um filtro de saída controla o brilho. Essa é a família de overdrive e distorção que compartilha código com outros pedais deste banco.",
+        "en": "Overdrive Ibanez TS808 Tube Screamer: realça os médios. Com ganho baixo e volume alto, empurra o amplificador; sozinho, serve para blues. How it works: probably a pre-filter boosts the mids, the signal is softly saturated by clipping, and an output filter shapes the brightness. This is the overdrive and distortion family that shares code with other pedals in this bank."
+      }
+    },
+    "Governor": {
+      "name": "Guv'nor (Marshall)",
+      "desc": {
+        "pt": "Distorção Marshall Guv'nor: o som de um Marshall num pedal. Como funciona: o sinal passa por estágios de ganho em cascata, cada um com recorte suave, que criam a saturação de distorção; depois vêm filtros de tom para moldar o timbre. Provavelmente o recorte usa uma tabela ou função de limitação.",
+        "en": "Distorção Marshall Guv'nor: o som de um Marshall num pedal. How it works: the signal goes through cascaded gain stages, each with soft clipping, which create the distortion saturation; then tone filters shape the timbre. Probably the clipping uses a lookup table or limiting function."
+      }
+    },
+    "Dist+": {
+      "name": "Distortion+ (MXR)",
+      "desc": {
+        "pt": "Distorção MXR Distortion+, simples e áspera (Randy Rhoads). Como funciona: provavelmente um estágio de ganho alto seguido de recorte (clipping) não linear, com som áspero e pouca dinâmica.",
+        "en": "Distorção MXR Distortion+, simples e áspera (Randy Rhoads). How it works: probably a high-gain stage followed by non-linear clipping, giving a harsh sound with little dynamics."
+      }
+    },
+    "Dist 1": {
+      "name": "DS-1 (Boss)",
+      "desc": {
+        "pt": "Distorção Boss DS-1, brilhante e clássica. Como funciona: amplifica o sinal e o satura com clipagem, deixando o som brilhante e com médios marcados. Provavelmente há um filtro de tom depois da clipagem.",
+        "en": "Distorção Boss DS-1, brilhante e clássica. How it works: amplifies the signal and saturates it through clipping, giving a bright sound with pronounced mids. There is probably a tone filter after the clipping."
+      }
+    },
+    "Squeak": {
+      "name": "RAT (ProCo)",
+      "desc": {
+        "pt": "Distorção ProCo RAT: crua, chega perto do fuzz. Grunge e rock alternativo. Como funciona: provavelmente um estágio de ganho alto com recorte (clipping) assimétrico e filtragem de tom deixa o som cru e grosso, como a distorção RAT. Código compartilhado com a família de overdrive e distorção.",
+        "en": "Distorção ProCo RAT: crua, chega perto do fuzz. Grunge e rock alternativo. How it works: probably a high-gain stage with asymmetric clipping and tone filtering makes the sound raw and thick, like the RAT distortion. Code is shared with the overdrive and distortion family."
+      }
+    },
+    "FuzzSmile": {
+      "name": "Fuzz Face",
+      "desc": {
+        "pt": "Fuzz Face (Dallas Arbiter), o fuzz vintage de Hendrix e Gilmour. Como funciona: o sinal recebe muito ganho e é recortado de forma forte e irregular, criando o fuzz grosso e 'rasgado'. Provavelmente são dois estágios de recorte em cascata, com filtros de tom na saída.",
+        "en": "Fuzz Face (Dallas Arbiter), o fuzz vintage de Hendrix e Gilmour. How it works: the signal gets a lot of gain and is clipped hard and unevenly, creating the thick, ragged fuzz. Probably two clipping stages in cascade, with tone filters at the output."
+      }
+    },
+    "GreatMuff": {
+      "name": "Big Muff Pi (Electro-Harmonix)",
+      "desc": {
+        "pt": "Fuzz Big Muff: grosso e com muita sustentação. Como funciona: provavelmente dois estágios de ganho em cascata com recorte assimétrico e um filtro de tom entre eles, o que gera a sustentação longa e o som grosso.",
+        "en": "Fuzz Big Muff: grosso e com muita sustentação. How it works: probably two cascaded gain stages with asymmetric clipping and a tone filter between them, which gives the long sustain and thick sound."
+      }
+    },
+    "MetalWRLD": {
+      "name": "Metal Zone (Boss MT-2)",
+      "desc": {
+        "pt": "Distorção Boss MT-2 Metal Zone: muito ganho e médios cavados. Como funciona: ganho muito alto com clipagem em vários estágios em cascata e um equalizador que cava os médios, deixando o som agressivo. Provavelmente há um filtro de tom na saída.",
+        "en": "Distorção Boss MT-2 Metal Zone: muito ganho e médios cavados. How it works: very high gain with clipping across several cascaded stages and an EQ that scoops the mids, making the sound aggressive. There is probably a tone filter at the output."
+      }
+    },
+    "HotBox": {
+      "name": "Hotbox (Matchless)",
+      "desc": {
+        "pt": "Pré-amplificador valvulado Matchless Hotbox num pedal: crunch com cara de válvula. Como funciona: provavelmente uma sequência de estágios de ganho com recorte suave imita a saturação de válvulas de um pré-amplificador, seguida de equalização de tom. Código compartilhado com a família de overdrive e distorção.",
+        "en": "Pré-amplificador valvulado Matchless Hotbox num pedal: crunch com cara de válvula. How it works: probably a sequence of gain stages with soft clipping imitates the tube saturation of a preamp, followed by tone equalization. Code is shared with the overdrive and distortion family."
+      }
+    },
+    "Z Wild": {
+      "name": "Z Wild",
+      "desc": {
+        "pt": "Overdrive da Zoom com boost, para rock pesado e metal (estilo Zakk Wylde). Como funciona: um overdrive com boost antes da saturação, que empurra mais ganho para o recorte e deixa o som mais denso. Provavelmente estágios de ganho em cascata com recorte e filtro de tom depois.",
+        "en": "Overdrive da Zoom com boost, para rock pesado e metal (estilo Zakk Wylde). How it works: an overdrive with a boost before the saturation, pushing more gain into clipping for a denser sound. Probably cascaded gain stages with clipping and a tone filter after."
+      }
+    },
+    "Lead": {
+      "name": "Lead",
+      "desc": {
+        "pt": "Distorção da Zoom para solos, suave e com sustentação. Como funciona: provavelmente estágios de ganho com recorte suave seguidos de filtragem de médios, para solos com sustentação e sem aspereza excessiva.",
+        "en": "Distorção da Zoom para solos, suave e com sustentação. How it works: probably gain stages with soft clipping followed by mid-range filtering, for solos with sustain and without excessive harshness."
+      }
+    },
+    "ExtremeDS": {
+      "name": "Extreme distortion",
+      "desc": {
+        "pt": "Distorção da Zoom com ganho extremo. Como funciona: ganho extremo com clipagem em vários estágios em cascata, sustentando as notas ao máximo. Provavelmente há um filtro de tom na saída.",
+        "en": "Distorção da Zoom com ganho extremo. How it works: extreme gain with clipping across several cascaded stages, sustaining notes to the maximum. There is probably a tone filter at the output."
+      }
+    },
+    "Aco.Sim": {
+      "name": "Simulador de violão",
+      "desc": {
+        "pt": "Faz a guitarra elétrica soar como um violão. Como funciona: provavelmente uma equalização e filtragem reforçam o ataque e o brilho (Top) e acrescentam uma ressonância de corpo (Body), tirando o caráter da guitarra elétrica. Código compartilhado com a família de overdrive e distorção.",
+        "en": "Faz a guitarra elétrica soar como um violão. How it works: probably equalization and filtering emphasize the attack and brightness (Top) and add a body resonance (Body), taking away the electric guitar character. Code is shared with the overdrive and distortion family."
+      },
+      "params": {
+        "Top": "Realce do som das cordas (ataque e brilho).",
+        "Body": "Ressonância do corpo do violão."
+      }
+    },
+    "Z Clean": {
+      "name": "Z Clean",
+      "desc": {
+        "pt": "Pré-amplificador limpo da Zoom. Como funciona: um pré-amplificador de ganho baixo, que reforça o sinal com pouca saturação, mantendo o som limpo. Provavelmente tem recorte apenas nos picos e um filtro de tom na saída.",
+        "en": "Pré-amplificador limpo da Zoom. How it works: a low-gain preamp that boosts the signal with little saturation, keeping the sound clean. Probably clips only on peaks and has a tone filter at the output."
+      }
+    },
+    "Z MP1": {
+      "name": "Z MP1",
+      "desc": {
+        "pt": "Pré da Zoom inspirado no ADA MP-1: ganho alto, som de rack dos anos 90. Como funciona: provavelmente uma cadeia de ganho em vários estágios com recorte e filtragem de tom, típica de pré de rack de alto ganho.",
+        "en": "Pré da Zoom inspirado no ADA MP-1: ganho alto, som de rack dos anos 90. How it works: probably a multi-stage gain chain with clipping and tone filtering, typical of a high-gain rack preamp."
+      }
+    },
+    "Z Bottom": {
+      "name": "Z Bottom",
+      "desc": {
+        "pt": "Distorção da Zoom com graves reforçados, para afinações baixas. Como funciona: distorção de alto ganho com clipagem, com reforço de graves antes do clipe para manter a definição em afinações baixas. Provavelmente o reforço de graves é um filtro antes da clipagem.",
+        "en": "Distorção da Zoom com graves reforçados, para afinações baixas. How it works: high-gain distortion with clipping, with bass boosted before the clipping to keep definition in low tunings. The bass boost is probably a filter placed before the clipping."
+      }
+    },
+    "Z Dream": {
+      "name": "Z Dream",
+      "desc": {
+        "pt": "Distorção da Zoom para solos, inspirada no Mesa/Boogie Road King. Como funciona: provavelmente um pré-amplificador com saturação suave em vários estágios e equalização de médios, voltado para solos. Código compartilhado com a família de overdrive e distorção.",
+        "en": "Distorção da Zoom para solos, inspirada no Mesa/Boogie Road King. How it works: probably a preamp with soft saturation across several stages and mid-range equalization, aimed at solos. Code is shared with the overdrive and distortion family."
+      }
+    },
+    "Z Scream": {
+      "name": "Z Scream",
+      "desc": {
+        "pt": "Distorção da Zoom com muito ganho, para solos. Como funciona: muitos estágios de ganho em cascata empurram o sinal para um recorte forte e sustentado, criando a distorção para solos. Provavelmente há filtros de tom e de caixa depois do recorte.",
+        "en": "Distorção da Zoom com muito ganho, para solos. How it works: many cascaded gain stages push the signal into strong, sustained clipping, creating the distortion for solos. Probably tone and cabinet-style filters come after the clipping."
+      }
+    },
+    "Z Neos": {
+      "name": "Z Neos",
+      "desc": {
+        "pt": "Crunch da Zoom com cara de Vox. Como funciona: provavelmente ganho moderado com recorte suave e filtragem de graves e agudos, para dar caráter de amplificador Vox.",
+        "en": "Crunch da Zoom com cara de Vox. How it works: probably moderate gain with soft clipping and bass/treble filtering, to give a Vox-style character."
+      }
+    },
+    "FD COMBO": {
+      "name": "Fender Twin Reverb '65",
+      "desc": {
+        "pt": "Fender Twin Reverb de 1965: limpo, alto e brilhante; só começa a saturar com muito ganho. Como funciona: simula a pré-amplificação de um Fender Twin: estágios com saturação suave, que só saturam com muito ganho, seguidos de um filtro de tom. Provavelmente há uma etapa que simula o alto-falante.",
+        "en": "Fender Twin Reverb de 1965: limpo, alto e brilhante; só começa a saturar com muito ganho. How it works: simulates the preamp of a Fender Twin: stages with soft saturation that only break up with a lot of gain, followed by a tone filter. There is probably a stage simulating the speaker."
+      }
+    },
+    "DELUXE-R": {
+      "name": "Fender Deluxe Reverb '65",
+      "desc": {
+        "pt": "Fender Deluxe Reverb de 1965: limpo que satura de leve. Country, blues, indie. Como funciona: simula um amplificador valvulado Fender: o sinal limpo passa por um estágio de ganho que satura de leve nos picos, com filtros de tom no final.",
+        "en": "Fender Deluxe Reverb de 1965: limpo que satura de leve. Country, blues, indie. How it works: simulates a Fender tube amp: the clean signal passes a gain stage that saturates lightly at the peaks, with tone filters at the end."
+      }
+    },
+    "FD VIBRO": {
+      "name": "Fender Vibroverb '63",
+      "desc": {
+        "pt": "Fender Vibroverb de 1963: limpo a crunch leve, surf e blues. Como funciona: simula a pré-amplificação de um Fender Vibroverb, com saturação leve que só fica mais áspera com ganho maior. Provavelmente há um filtro de tom e uma etapa que simula o alto-falante.",
+        "en": "Fender Vibroverb de 1963: limpo a crunch leve, surf e blues. How it works: simulates the preamp of a Fender Vibroverb, with light saturation that only gets rougher at higher gain. There is probably a tone filter and a speaker-simulation stage."
+      }
+    },
+    "US BLUES": {
+      "name": "Fender Tweed Bassman '59",
+      "desc": {
+        "pt": "Fender Tweed Bassman de 1959: crunch gordo de blues, satura cedo. Como funciona: simula um amplificador valvulado: o sinal é levado a um ganho que satura cedo, com recorte suave, e depois passa por um filtro de tom que molda o timbre de crunch.",
+        "en": "Fender Tweed Bassman de 1959: crunch gordo de blues, satura cedo. How it works: simulates a tube amp: the signal is driven into an early, soft saturation, then passes a tone filter that shapes the crunch timbre."
+      }
+    },
+    "VX COMBO": {
+      "name": "Vox AC30 (Top Boost)",
+      "desc": {
+        "pt": "Vox AC30 Top Boost: limpo cristalino a crunch britânico (Beatles, Queen, U2). Como funciona: provavelmente um pré-amplificador de válvulas emulado, com saturação suave e uma equalização de agudos típica do circuito Top Boost. Código compartilhado com outros amplificadores (combos).",
+        "en": "Vox AC30 Top Boost: limpo cristalino a crunch britânico (Beatles, Queen, U2). How it works: probably an emulated tube preamp with soft saturation and the treble equalization typical of the Top Boost circuit. Code is shared with other amp models (combos)."
+      }
+    },
+    "VX JMI": {
+      "name": "Vox AC30 (JMI)",
+      "desc": {
+        "pt": "Vox AC30 dos primeiros anos (JMI): mais brilhante e satura antes que o VX COMBO. Como funciona: provavelmente simula um amplificador Vox de válvula por distorção não linear, com mais brilho e saturação mais cedo que o modelo combo, seguida de filtragem de tom.",
+        "en": "Vox AC30 dos primeiros anos (JMI): mais brilhante e satura antes que o VX COMBO. How it works: probably simulates a Vox tube amp with non-linear distortion, brighter and saturating earlier than the combo model, followed by tone filtering."
+      }
+    },
+    "BG CRUNCH": {
+      "name": "Mesa/Boogie Mark (crunch)",
+      "desc": {
+        "pt": "Mesa/Boogie da série Mark, canal crunch: crunch firme e solos de blues-rock. Como funciona: provavelmente simula um pré de válvula por distorção não linear (tabela ou função de transferência) seguida de filtragem de tom, com crunch firme.",
+        "en": "Mesa/Boogie da série Mark, canal crunch: crunch firme e solos de blues-rock. How it works: probably simulates a tube preamp with non-linear distortion (table or transfer curve) followed by tone filtering, giving a firm crunch."
+      }
+    },
+    "BG DRIVE": {
+      "name": "Mesa/Boogie Dual Rectifier",
+      "desc": {
+        "pt": "Mesa/Boogie Dual Rectifier: ganho alto moderno, nu-metal e metal. Como funciona: simula um amplificador de alto ganho, com vários estágios de clipagem em cascata e filtros de tom que deixam graves e médios definidos. Provavelmente há uma etapa que simula o alto-falante.",
+        "en": "Mesa/Boogie Dual Rectifier: ganho alto moderno, nu-metal e metal. How it works: simulates a high-gain amplifier, with several cascaded clipping stages and tone filters that keep bass and mids tight. There is probably a speaker-simulation stage."
+      }
+    },
+    "MATCH 30": {
+      "name": "Matchless DC-30",
+      "desc": {
+        "pt": "Matchless DC-30: classe A boutique, limpo a crunch, com brilho. Como funciona: provavelmente simula um pré de válvula limpo a crunch por distorção não linear suave, seguida de filtragem de tom, para um brilho de classe A.",
+        "en": "Matchless DC-30: classe A boutique, limpo a crunch, com brilho. How it works: probably simulates a clean-to-crunch tube preamp with gentle non-linear distortion followed by tone filtering, for a class A style brightness."
+      }
+    },
+    "CAR DRIVE": {
+      "name": "Carr Mercury",
+      "desc": {
+        "pt": "Carr Mercury: boutique, limpo a ganho médio, quente. Como funciona: provavelmente um pré-amplificador de válvulas de ganho médio, com saturação suave e tom quente. Código compartilhado com outros amplificadores (combos).",
+        "en": "Carr Mercury: boutique, limpo a ganho médio, quente. How it works: probably a mid-gain tube preamp with soft saturation and a warm tone. Code is shared with other amp models (combos)."
+      }
+    },
+    "TW ROCK": {
+      "name": "Two-Rock Emerald 50",
+      "desc": {
+        "pt": "Two-Rock Emerald 50: limpo boutique a drive suave, solos de blues-rock (estilo John Mayer). Como funciona: simula um amplificador valvulado limpo, com ganho baixo e saturação suave, que cresce de leve para o drive de solo de blues-rock. Provavelmente um pré com pouco ganho e recorte suave, seguido de filtro de tom.",
+        "en": "Two-Rock Emerald 50: limpo boutique a drive suave, solos de blues-rock (estilo John Mayer). How it works: simulates a clean tube amp, with low gain and soft saturation that grows gently into a blues-rock lead drive. Probably a low-gain preamp with soft clipping, followed by a tone filter."
+      }
+    },
+    "TONE CITY": {
+      "name": "Tone City (Zoom)",
+      "desc": {
+        "pt": "Amplificador de estilo britânico da Zoom: limpo a crunch médio. Como funciona: provavelmente simula um pré de válvula britânico por distorção não linear, de limpo a crunch médio, seguido de filtragem de tom.",
+        "en": "Amplificador de estilo britânico da Zoom: limpo a crunch médio. How it works: probably simulates a British tube preamp with non-linear distortion, from clean to medium crunch, followed by tone filtering."
+      }
+    },
+    "HW STACK": {
+      "name": "Hiwatt Custom 100",
+      "desc": {
+        "pt": "Hiwatt Custom 100: muita folga para o limpo e crunch de rock quando empurrado (The Who, Gilmour). Como funciona: simula a pré-amplificação de um Hiwatt, com muita folga no limpo e saturação que aparece só ao empurrar o ganho. Provavelmente há um filtro de tom e uma etapa que simula o alto-falante.",
+        "en": "Hiwatt Custom 100: muita folga para o limpo e crunch de rock quando empurrado (The Who, Gilmour). How it works: simulates the preamp of a Hiwatt, with lots of clean headroom and saturation that appears only when the gain is pushed. There is probably a tone filter and a speaker-simulation stage."
+      }
+    },
+    "TANGERINE": {
+      "name": "Orange",
+      "desc": {
+        "pt": "Orange: crunch britânico grosso, stoner rock. Como funciona: provavelmente um pré-amplificador de válvulas com saturação mais grossa e médios fortes, emulando o som britânico de alto ganho. Código compartilhado com outros amplificadores (combos).",
+        "en": "Orange: crunch britânico grosso, stoner rock. How it works: probably a tube preamp with thicker saturation and strong mids, emulating the high-gain British sound. Code is shared with other amp models (combos)."
+      }
+    },
+    "B-BREAKER": {
+      "name": "Marshall Bluesbreaker 1962",
+      "desc": {
+        "pt": "Marshall 1962 Bluesbreaker: crunch de blues quente (Clapton, disco Beano). Como funciona: simula a pré-amplificação de um Marshall de blues, com saturação quente em estágios de válvula modelados. Provavelmente há um filtro de tom depois da saturação.",
+        "en": "Marshall 1962 Bluesbreaker: crunch de blues quente (Clapton, disco Beano). How it works: simulates the preamp of a Marshall blues amp, with warm saturation across modeled tube stages. There is probably a tone filter after the saturation."
+      }
+    },
+    "MS 1959": {
+      "name": "Marshall Super Lead 1959 (Plexi)",
+      "desc": {
+        "pt": "Marshall 1959 Super Lead (Plexi): o crunch do rock clássico (Hendrix, Van Halen). Como funciona: simula um amplificador valvulado Marshall Plexi: estágios de ganho em cascata produzem o crunch de rock clássico, com recorte que cresce ao tocar mais forte, seguido de filtros de tom.",
+        "en": "Marshall 1959 Super Lead (Plexi): o crunch do rock clássico (Hendrix, Van Halen). How it works: simulates a Marshall Plexi tube amp: cascaded gain stages produce the classic rock crunch, with clipping that grows as you play harder, followed by tone filters."
+      }
+    },
+    "MS CRUNCH": {
+      "name": "Marshall JCM800",
+      "desc": {
+        "pt": "Marshall JCM800 2203: rock e hard rock dos anos 80, punk. Como funciona: simula um amplificador valvulado Marshall: estágios de ganho em cascata levam o sinal a um recorte de rock, e filtros de tom moldam o timbre médio e agudo.",
+        "en": "Marshall JCM800 2203: rock e hard rock dos anos 80, punk. How it works: simulates a Marshall tube amp: cascaded gain stages drive the signal into rock-style clipping, and tone filters shape the midrange and treble."
+      }
+    },
+    "MS DRIVE": {
+      "name": "Marshall JCM2000 DSL100",
+      "desc": {
+        "pt": "Marshall JCM2000 DSL100: Marshall de ganho mais alto, hard rock e solos. Como funciona: provavelmente simula um pré de válvula de alto ganho por distorção não linear em vários estágios, seguida de filtragem de tom.",
+        "en": "Marshall JCM2000 DSL100: Marshall de ganho mais alto, hard rock e solos. How it works: probably simulates a high-gain tube preamp with non-linear distortion in several stages, followed by tone filtering."
+      }
+    },
+    "BGN DRIVE": {
+      "name": "Bogner Ecstasy",
+      "desc": {
+        "pt": "Bogner Ecstasy: ganho alto suave, solos cantados. Como funciona: provavelmente um pré-amplificador de alto ganho com saturação suave em estágios e equalização de médios, para solos sustentados. Código compartilhado com outros amplificadores (combos).",
+        "en": "Bogner Ecstasy: ganho alto suave, solos cantados. How it works: probably a high-gain preamp with soft saturation across stages and mid-range equalization, for sustained solos. Code is shared with other amp models (combos)."
+      }
+    },
+    "DZ DRIVE": {
+      "name": "Diezel Herbert",
+      "desc": {
+        "pt": "Diezel Herbert: ganho muito alto e firme, metal moderno. Como funciona: provavelmente um pré-amplificador de alto ganho com várias etapas de saturação e equalização firme, voltado para metal. Código compartilhado com outros amplificadores (combos).",
+        "en": "Diezel Herbert: ganho muito alto e firme, metal moderno. How it works: probably a high-gain preamp with several saturation stages and firm equalization, aimed at metal. Code is shared with other amp models (combos)."
+      }
+    },
+    "ALIEN": {
+      "name": "Engl Invader",
+      "desc": {
+        "pt": "Engl Invader: ganho alto moderno, metal. Como funciona: provavelmente simula um pré de alto ganho moderno por distorção não linear em vários estágios, seguida de filtragem de tom para o som de metal.",
+        "en": "Engl Invader: ganho alto moderno, metal. How it works: probably simulates a modern high-gain preamp with non-linear distortion in several stages, followed by tone filtering for a metal sound."
+      }
+    },
+    "REVO-1": {
+      "name": "Krank Revolution 1",
+      "desc": {
+        "pt": "Krank Revolution 1: metal agressivo de ganho alto (estilo Dimebag). Como funciona: simula um amplificador de alto ganho, com estágios de clipagem em cascata e equalização de médios e graves. Provavelmente há um filtro de presença depois da clipagem.",
+        "en": "Krank Revolution 1: metal agressivo de ganho alto (estilo Dimebag). How it works: simulates a high-gain amplifier, with cascaded clipping stages and mid and bass EQ. There is probably a presence filter after the clipping."
+      }
+    },
+    "CabIR": {
+      "name": "Gabinete por IR (PedalForge)",
+      "type": "cab",
+      "desc": "Efeito do PedalForge: simula o gabinete com respostas ao impulso (IRs) gravadas na pedaleira.",
+      "params": {
+        "IR": "Qual IR usar, entre as gravadas na imagem.",
+        "HPF": "Corte de graves depois da IR.",
+        "LPF": "Corte de agudos depois da IR."
+      }
+    },
+    "NAM": {
+      "name": "NAM (Neural Amp Modeler)",
+      "type": "cab",
+      "desc": "Efeito do PedalForge: um amplificador capturado com o Neural Amp Modeler, com gabinete por IR.",
+      "params": {
+        "Input": "Ganho de entrada do modelo: como o volume que chega ao amplificador.",
+        "Mix": "Quanto do som do NAM entra junto com o original.",
+        "IR": "Gabinete: 0 sem gabinete, 1 em diante as IRs gravadas.",
+        "HPF": "Corte de graves depois da IR.",
+        "LPF": "Corte de agudos depois da IR."
+      }
+    }
   }
 }

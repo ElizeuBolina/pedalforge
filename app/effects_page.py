@@ -59,8 +59,11 @@ def dsp_html(cost, prefix="DSP "):
     return f"<span style='color:{scale_colour(cost / DSP_HIGH)}'>{prefix}{num(cost)}</span>"
 
 
-ORIGINS = {"stock": ("FÁBRICA", "STOCK", "#3a3d46", "#c9ccd4"), "mine": ("CRIADO", "CREATED", "#7a4a0e", "#ffd08a"),
-           "pf": ("PEDALFORGE", "PEDALFORGE", "#164a52", "#9fe3ec")}
+ORIGINS = {"stock": ("#3a3d46", "#c9ccd4"), "mine": ("#7a4a0e", "#ffd08a"), "pf": ("#164a52", "#9fe3ec")}
+
+
+def origin_text(origin):
+    return {"stock": t("FÁBRICA", "STOCK"), "mine": t("CRIADO", "CREATED"), "pf": "PEDALFORGE"}[origin]
 
 
 _sizes = None
@@ -264,8 +267,8 @@ class EffectCard(QFrame):
         line = self._center(label(" · ".join(facts), "mono"))
         line.setTextFormat(Qt.RichText)
         v.addWidget(line)
-        pt, en, bg, fg = ORIGINS[origin]
-        badge = QLabel(t(pt, en), self)
+        bg, fg = ORIGINS[origin]
+        badge = QLabel(origin_text(origin), self)
         badge.setStyleSheet(f"background:{bg}; color:{fg}; border-radius:6px; padding:1px 6px; font-size:9px; "
                             "font-weight:bold;")
         badge.adjustSize()
