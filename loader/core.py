@@ -530,6 +530,7 @@ def disable_taken(pedal_id, irs=False, nam=False, library=()):
 
 
 _freed_cache = {}
+ANCHOR = 0xC00D8240          # start of g3_rebuild_image.FREE_RAM, below the library pedals (build_pedal.LIB_LO)
 
 
 def disabled_freed(fw, ids, taken=()):   # noqa: D401 - ids already filtered by the caller (library hosts count)
@@ -599,7 +600,7 @@ def generate(fw, project, output, model=None, fits=None, log=print, editshare=No
     output = Path(output).resolve()
     if inside_app(output):
         raise ValueError(t("escolha uma pasta de saida fora da pasta do projeto PedalForge"))
-    if not project.irs and not project.cabs and not library and not (disabled and tuner and pedal.id == "g3"):
+    if not project.irs and not project.cabs and not library and not (disabled and pedal.id == "g3"):
         raise ValueError(t("nada a fazer: adicione IRs ao CabIR ou troque algum CAB"))
     if len(project.irs) > model.nir_max:
         raise ValueError(t("no maximo {n} IRs no CabIR", n=model.nir_max))
@@ -608,12 +609,15 @@ def generate(fw, project, output, model=None, fits=None, log=print, editshare=No
     tmp = Path(tempfile.mkdtemp(prefix="pedalforge_loader_"))
     dis_args, freed = [], 0
     if disabled and pedal.id == "g3":
-        if project.irs or library or tuner:
-            dis_args, freed = _disable_args(fw, disabled, tmp, log,
-                                            disable_taken(pedal.id, irs=bool(project.irs), library=library),
-                                            cut_only={int(h) for _, h in library} - ({9} if project.irs else set()))
-        else:
-            log(t("efeitos desabilitados não removidos: a imagem não tem seção nova para usar o espaço"))
+        dis_args, freed = _disable_args(fw, disabled, tmp, log,
+                                        disable_taken(pedal.id, irs=bool(project.irs), library=library),
+                                        cut_only={int(h) for _, h in library} - ({9} if project.irs else set()))
+        if dis_args and not (project.irs or library or tuner or boost):
+            # no other new section to take the padding up to 0xF3000: a 4-byte anchor in the free RAM window
+            (tmp / "anchor.bin").write_bytes(bytes(4))
+            dis_args += ["--new-section", f"{ANCHOR:X}={tmp / 'anchor.bin'}"]
+        if not dis_args and not (project.irs or project.cabs or library):
+            raise ValueError(t("nada a fazer: adicione IRs ao CabIR ou troque algum CAB"))
     if project.irs and pedal.id == "g3":
         from build_cabir_section import entry_changes
         art = fw.art()

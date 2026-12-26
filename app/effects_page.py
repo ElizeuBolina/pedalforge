@@ -415,6 +415,9 @@ class EffectDialog(QDialog):
                              t("removê-lo não libera espaço (código compartilhado)",
                                "removing it frees no room (shared code)"))
         pk = page.package(e.id)
+        got = page.ir_nam(e) if e.name in ("CabIR", "NAM") else None
+        if got:
+            facts.append(t("ocupa ", "takes ") + " · ".join(got[0]) + " · " + got[1])
         if pk:
             from .library import pedal_bytes
             facts.append(t(f"efeito seu (Biblioteca), usa cerca de {kb((pedal_bytes(pk[0]) or 0) + ART + 12)}",
@@ -432,7 +435,7 @@ class EffectDialog(QDialog):
         off = e.id in disabled(page.win.cfg)
         locked = page.pedal == "g3" and not e.custom and e.id >= 0 and bool(shared_with(e.id))
         can = (page.pedal == "g3" and not e.custom and e.id not in NOT_DISABLED and e.id >= 0
-               and (off or freeable(e.id) > 0)) or locked
+               and (off or freeable(e.id) > 0)) and not locked
         self.toggle.setVisible(can or bool(pk))
         self.drop.setVisible(bool(pk))
         if pk:
@@ -681,6 +684,10 @@ class EffectsPage(QWidget):
     def card_state(self, e, off, b):
         """(facts, tag, tag style, faded) of a card."""
         facts = []
+        if e.name in ("CabIR", "NAM"):
+            got = self.ir_nam(e)
+            if got:
+                return got[0], got[1], "muted", False
         pk = self.package(e.id)
         if pk:
             from .library import placed, pedal_bytes
@@ -702,8 +709,7 @@ class EffectsPage(QWidget):
         if off and taken:
             return facts, t(f"EM USO: {taken}", f"IN USE: {taken}"), "muted", False
         if self.pedal == "g3" and not e.custom and e.id >= 0 and shared_with(e.id):
-            return facts, (t("BLOQUEADO (marcado, fica)", "LOCKED (marked, stays)") if off else
-                           t("compartilhado", "shared")), "muted", False
+            return facts, t("compartilhado", "shared"), "muted", False
         if hosting:
             return facts, (t(f"REMOVIDO · {hosting}", f"REMOVED · {hosting}") if off else
                            t(f"dá lugar a {hosting}", f"makes room for {hosting}")), "error" if off else "muted", off
@@ -752,15 +758,51 @@ class EffectsPage(QWidget):
                 pass
         marked = disabled(self.win.cfg) - NOT_DISABLED
         kept = sorted(i for i in marked if i in b["taken"] or shared_with(i))
-        if marked and not b["removed"] and not kept:
-            rows.append(t("Os efeitos marcados só saem numa imagem com IRs, NAM, pedais da biblioteca ou o afinador.",
-                          "Marked effects only leave an image with IRs, NAM, library pedals or the tuner."))
+
         if kept:
             rows.append(t(f"{len(kept)} marcado(s) mas mantido(s): a próxima imagem usa ou o código é compartilhado.",
                           f"{len(kept)} marked but kept: the next image uses them or their code is shared."))
         self.mem_text.setText("<br>".join(rows))
     # ------------------------------------------------------------ cards
+    def _drop_locked(self):
+        """Marks left on effects that cannot be removed (shared code) are dropped."""
+        ids = disabled(self.win.cfg)
+        keep = {i for i in ids if not shared_with(i) and i not in NOT_DISABLED}
+        if keep != ids:
+            self.win.cfg["g3_disabled"] = sorted(keep)
+            settings.save(self.win.cfg)
+
+    def ir_nam(self, e):
+        """(facts, tag) of the CabIR and NAM cards: their size from what the Firmware page has loaded."""
+        fwp = getattr(self.win, "firmware_page", None)
+        if fwp is None or self.pedal != "g3":
+            return None
+        mode = getattr(fwp, "mode", "cabir")
+        if e.name == "CabIR":
+            n = len(fwp.project.irs)
+            if not n:
+                return [t("sem IRs", "no IRs")], t("carregue IRs na página Firmware", "load IRs on the Firmware page")
+            try:
+                sp = fwp._space()
+                size = kb(sp["total"] + 12)
+            except Exception:                                # noqa: BLE001
+                size = "?"
+            return [size, t(f"{n} IR(s)", f"{n} IR(s)")], (t("na próxima imagem", "in the next image")
+                                                            if mode != "nam" else t("modo NAM ativo", "NAM mode on"))
+        if e.name == "NAM":
+            import core
+            n = len(getattr(fwp.nam, "irs", []) or [])
+            sp = core.nam_space(n)
+            has = bool(getattr(fwp.nam, "capture", None))
+            return [kb(sp["total"] + 12), t(f"{n} IR(s)", f"{n} IR(s)")], (
+                t("na próxima imagem", "in the next image") if mode == "nam" and has else
+                t("escolha a captura na página Firmware", "choose the capture on the Firmware page") if mode == "nam" else
+                t("modo CabIR ativo", "CabIR mode on"))
+        return None
+
     def refresh(self):
+        if self.pedal == "g3":
+            self._drop_locked()
         cat = self.catalogue()
         off = disabled(self.win.cfg) if self.pedal == "g3" else set()
         sz = sizes() if self.pedal == "g3" else {}
@@ -776,6 +818,7 @@ class EffectsPage(QWidget):
         from .library import placed
         key = (self.pedal, query, tuple(sorted(off)), tuple(sorted(b.get("taken", {}).items())),
                tuple(sorted(b.get("hosting", {}).items())), tuple(sorted(placed(self.win.cfg).items())),
+               tuple((n, v) for n, v, _d in b.get("used", [])), b.get("mode"),
                tuple((typ, tuple((e.id, e.name, e.cat, i.name, i.edited) for e, i in items)) for typ, items in groups.items()))
         self._refresh_memory()
         if key == self._shown_key:
@@ -793,6 +836,8 @@ class EffectsPage(QWidget):
             if not items:
                 continue
             total = sum(freeable(e.id) for e, _ in items if not e.custom and e.id >= 0)
+            if typ == "cab":                            # what CabIR / NAM take in the next image (Firmware page)
+                total = sum(v for n, v, _d in b.get("used", []) if n in ("CabIR", "NAM"))
 
             colour = effects.CATS[typ][1]
             folded = typ in self.collapsed() and not query        # a search shows every group that matches

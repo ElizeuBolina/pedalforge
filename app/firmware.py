@@ -2210,8 +2210,8 @@ class FirmwarePage(QWidget):
 
     def removed_effects(self, mode=None):
         """G3 stock effects the next image removes (Efeitos page: cfg g3_disabled), without the ones
-        the image itself uses (CabIR / NAM hosts; a library pedal's host loses its code too) and only
-        when it has a new section that takes their flash (core.generate)."""
+        the image itself uses (CabIR / NAM hosts; a library pedal's host loses its code too) and the
+        ones that share code (g3_disable.blocked)."""
         if self.pedal.id != "g3":
             return []
         ids = [int(i) for i in self.win.cfg.get("g3_disabled") or []]
@@ -2220,8 +2220,6 @@ class FirmwarePage(QWidget):
         if mode == "nam":
             taken = core.disable_taken("g3", nam=True)
         else:
-            if not (self.project.irs or lib or self.win.cfg.get("g3_tuner")):
-                return []
             taken = core.disable_taken("g3", irs=bool(self.project.irs))
         import g3_disable as gd
         return sorted(i for i in set(ids) if i not in taken and not gd.blocked(i))
@@ -2262,6 +2260,9 @@ class FirmwarePage(QWidget):
             names = effect_names("g3")
             for m, _, host in self._library():
                 parts.append(t(f"{m['name']} no lugar do {names.get(host, host)}", f"{m['name']} in place of the {names.get(host, host)}"))
+            gone = self.removed_effects("cabir")
+            if gone:
+                parts.append(t(f"{len(gone)} efeito(s) removido(s) (página Efeitos)", f"{len(gone)} effect(s) removed (Efeitos page)"))
         return t("Vai na imagem: ", "Goes in the image: ") + (" + ".join(parts) if parts else t("nada ainda (adicione IRs ou troque um CAB)", "nothing yet (add IRs or swap a CAB)"))
 
     def _label_error(self):
@@ -2297,7 +2298,7 @@ class FirmwarePage(QWidget):
             missing = [Path(p).name for p in self.nam.irs if not Path(p).exists()]
             return t("IRs não encontrados: ", "IRs not found: ") + ", ".join(missing) if missing else None
         lib = self._library() if self.pedal.id == "g3" else []
-        if not self.project.irs and not self.project.cabs and not lib:
+        if not self.project.irs and not self.project.cabs and not lib and not self.removed_effects("cabir"):
             return t("Adicione IRs ao CabIR ou troque um CAB.", "Add IRs to CabIR or swap a CAB.")
         if any(h == 9 for _, _, h in lib) and self.project.irs:
             return t("Um pedal da biblioteca está no lugar do Bomber, que é do CabIR: troque o lugar dele na Biblioteca.",
