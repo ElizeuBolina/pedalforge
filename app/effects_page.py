@@ -1073,9 +1073,9 @@ class EffectsPage(QWidget):
                 shown += 1
             box = CardGrid(cards)
             box._lay(max(1, (self.body.width() + 12) // (CARD_W + 12)))
+            self.col.addWidget(box)               # in the page first: shown without a parent it would flash as a window
             box.setVisible(not folded)
             head.toggled.connect(box.setVisible)
-            self.col.addWidget(box)
         if not shown:
             self.col.addWidget(label(t("Nenhum efeito com essa busca e esses filtros.",
                                        "No effect matches the search and filters."), "muted"))
