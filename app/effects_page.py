@@ -41,6 +41,28 @@ def kb(n):
     return f"{num(n / 1024, 1)} KB"
 
 
+SIZE_HIGH = 6 * 1024                      # this much of the image (or more) is shown red; the new section is 10.7 KB
+DSP_HIGH = 50.0                           # this DSP cost (or more) is red; a G3 patch takes up to 210 (260 at 372 MHz)
+
+
+def scale_colour(x):
+    """Green (little) -> yellow -> red (a lot) for x in 0..1."""
+    x = min(1.0, max(0.0, x))
+    return QColor.fromHsl(int(120 * (1 - x)), 170, 120).name()
+
+
+def size_html(n):
+    return f"<span style='color:{scale_colour(n / SIZE_HIGH)}'>{kb(n)}</span>"
+
+
+def dsp_html(cost, prefix="DSP "):
+    return f"<span style='color:{scale_colour(cost / DSP_HIGH)}'>{prefix}{num(cost)}</span>"
+
+
+ORIGINS = {"stock": ("FÁBRICA", "STOCK", "#3a3d46", "#c9ccd4"), "mine": ("CRIADO", "CREATED", "#7a4a0e", "#ffd08a"),
+           "pf": ("PEDALFORGE", "PEDALFORGE", "#164a52", "#9fe3ec")}
+
+
 _sizes = None
 
 
@@ -215,7 +237,7 @@ class GroupHeader(QLabel):
 class EffectCard(QFrame):
     clicked = Signal(int)
 
-    def __init__(self, e, info, facts, tag_text, tag_style, faded):
+    def __init__(self, e, info, facts, tag_text, tag_style, faded, origin="stock"):
         super().__init__()
         self.eid = e.id
         self.setObjectName("fxCard")
@@ -239,7 +261,19 @@ class EffectCard(QFrame):
         full.setAlignment(Qt.AlignHCenter)
         full.setText(full.fontMetrics().elidedText(info.name if info.name != e.name else "", Qt.ElideRight, CARD_W - 18))
         v.addWidget(full)
-        v.addWidget(self._center(label(" · ".join(facts), "mono")))
+        line = self._center(label(" · ".join(facts), "mono"))
+        line.setTextFormat(Qt.RichText)
+        v.addWidget(line)
+        pt, en, bg, fg = ORIGINS[origin]
+        badge = QLabel(t(pt, en), self)
+        badge.setStyleSheet(f"background:{bg}; color:{fg}; border-radius:6px; padding:1px 6px; font-size:9px; "
+                            "font-weight:bold;")
+        badge.adjustSize()
+        badge.move(8, 8)
+        badge.raise_()
+        badge.setToolTip({"stock": t("Efeito que vem na pedaleira (Zoom).", "Effect that ships with the pedal (Zoom)."),
+                          "mine": t("Efeito criado, importado de um arquivo .pfpedal.", "Created effect, imported from a .pfpedal file."),
+                          "pf": t("Efeito do PedalForge (CabIR / NAM).", "PedalForge effect (CabIR / NAM).")}[origin])
         tag = label(tag_text, tag_style)
         tag.setAlignment(Qt.AlignHCenter)
         v.addWidget(tag)
@@ -397,7 +431,7 @@ class EffectDialog(QDialog):
         facts = [page.type_label(info.type)]
         if e.id >= 0:
             facts.append(f"ID {e.id}")
-        facts.append(t(f"custo de DSP {num(e.cost)}", f"DSP cost {num(e.cost)}"))
+        facts.append(dsp_html(e.cost, t("custo de DSP ", "DSP cost ")))
         s = sizes().get(e.id) if page.pedal == "g3" else None
         if s and not e.custom:
             facts.append(t(f"ocupa {kb(s['total'])} só dele (código {kb(s['code'])}, tela {kb(s['art'])})",
@@ -410,7 +444,7 @@ class EffectDialog(QDialog):
                 facts.append(t(f"não pode ser removido: compartilha código com {names}",
                                f"cannot be removed: it shares code with {names}"))
             elif e.id not in NOT_DISABLED:
-                facts.append(t(f"removê-lo libera {kb(free)} para IRs, NAM e pedais",
+                facts.append(t(f"removê-lo libera {size_html(free)} para IRs, NAM e pedais",
                                f"removing it frees {kb(free)} for IRs, NAM and pedals") if free else
                              t("removê-lo não libera espaço (código compartilhado)",
                                "removing it frees no room (shared code)"))
@@ -420,8 +454,8 @@ class EffectDialog(QDialog):
             facts.append(t("ocupa ", "takes ") + " · ".join(got[0]) + " · " + got[1])
         if pk:
             from .library import pedal_bytes
-            facts.append(t(f"efeito seu (Biblioteca), usa cerca de {kb((pedal_bytes(pk[0]) or 0) + ART + 12)}",
-                           f"your effect (Library), takes about {kb((pedal_bytes(pk[0]) or 0) + ART + 12)}"))
+            facts.append(t(f"efeito criado (Biblioteca), usa cerca de {size_html((pedal_bytes(pk[0]) or 0) + ART + 12)}",
+                           f"created effect (Library), takes about {size_html((pedal_bytes(pk[0]) or 0) + ART + 12)}"))
             if pk[0].get("credits"):
                 facts.append(str(pk[0]["credits"]))
         elif e.custom:
@@ -608,6 +642,15 @@ class EffectsPage(QWidget):
         self.search.textChanged.connect(lambda _t: self.refresh())
         bar = QHBoxLayout()
         bar.addWidget(self.search, 1)
+        legend = QLabel(t("Tamanho e DSP: ", "Size and DSP: ") +
+                        f"<span style='color:{scale_colour(0)}'>{t('pouco', 'little')}</span> → "
+                        f"<span style='color:{scale_colour(0.5)}'>{t('médio', 'medium')}</span> → "
+                        f"<span style='color:{scale_colour(1)}'>{t('muito', 'a lot')}</span>")
+        legend.setObjectName("muted")
+        legend.setToolTip(t(f"Vermelho a partir de {kb(SIZE_HIGH)} (a seção nova tem {kb(SECTION)}) e DSP {num(DSP_HIGH)} "
+                            "(um patch da G3 aceita até 210).", f"Red from {kb(SIZE_HIGH)} (the new section has "
+                            f"{kb(SECTION)}) and DSP {num(DSP_HIGH)} (a G3 patch takes up to 210)."))
+        bar.addWidget(legend)
         imp = QPushButton(t("Importar efeitos…", "Import effects…"))
         imp.setObjectName("primary")
         imp.setToolTip(t("Traz um ou mais arquivos .pfpedal (código, tela e descrições). Eles entram desabilitados.",
@@ -696,7 +739,8 @@ class EffectsPage(QWidget):
         if pk:
             from .library import placed, pedal_bytes
             m = pk[0]
-            facts.append(kb((pedal_bytes(m) or 0) + ART + 12))
+            facts.append(size_html((pedal_bytes(m) or 0) + ART + 12))
+            facts.append(dsp_html(e.cost))
             host = placed(self.win.cfg).get(m["id"])
             if host is None:
                 return facts, t("DESABILITADO", "DISABLED"), "error", True
@@ -705,9 +749,9 @@ class EffectsPage(QWidget):
                 "muted", False
         sz = sizes().get(e.id) if self.pedal == "g3" and not e.custom and e.id not in NOT_DISABLED else None
         if sz and sz.get("free") and not shared_with(e.id):
-            facts.append(kb(sz["free"]))
+            facts.append(size_html(sz["free"]))
         if e.cost:
-            facts.append(f"DSP {num(e.cost)}")
+            facts.append(dsp_html(e.cost))
         taken = b.get("taken", {}).get(e.id)
         hosting = b.get("hosting", {}).get(e.id)
         if off and taken:
@@ -798,7 +842,7 @@ class EffectsPage(QWidget):
                 return [t("sem IRs", "no IRs")], t("IRs: página Firmware", "IRs: Firmware page")
             try:
                 sp = fwp._space()
-                size = kb(sp["total"] + 12)
+                size = size_html(sp["total"] + 12)
             except Exception:                                # noqa: BLE001
                 size = "?"
             return [size, t(f"{n} IR(s)", f"{n} IR(s)")], (t("na próxima imagem", "in the next image")
@@ -808,7 +852,7 @@ class EffectsPage(QWidget):
             n = len(getattr(fwp.nam, "irs", []) or [])
             sp = core.nam_space(n)
             has = bool(getattr(fwp.nam, "capture", None))
-            return [kb(sp["total"] + 12), t(f"{n} IR(s)", f"{n} IR(s)")], (
+            return [size_html(sp["total"] + 12), t(f"{n} IR(s)", f"{n} IR(s)")], (
                 t("na próxima imagem", "in the next image") if mode == "nam" and has else
                 t("captura: página Firmware", "capture: Firmware page") if mode == "nam" else
                 t("modo CabIR ativo", "CabIR mode on"))
@@ -862,7 +906,8 @@ class EffectsPage(QWidget):
             self.col.addWidget(head)
             cards = []
             for e, info in sorted(items, key=lambda x: x[0].name.lower()):
-                card = EffectCard(e, info, *self.card_state(e, e.id in off, b))
+                origin = "mine" if self.package(e.id) else "pf" if e.name in ("CabIR", "NAM") or e.custom else "stock"
+                card = EffectCard(e, info, *self.card_state(e, e.id in off, b), origin=origin)
                 card.clicked.connect(self.open)
                 cards.append(card)
                 shown += 1
