@@ -1358,12 +1358,9 @@
    "code": 0,
    "art": 576,
    "total": 576,
-   "free": 560,
+   "free": 0,
    "cuts": [],
-   "art_cut": [
-    "0xc0080658",
-    "0xc0080894"
-   ],
+   "art_cut": null,
    "funcs": []
   },
   "54": {
@@ -1827,12 +1824,9 @@
    "code": 0,
    "art": 616,
    "total": 616,
-   "free": 600,
+   "free": 0,
    "cuts": [],
-   "art_cut": [
-    "0xc007df10",
-    "0xc007e174"
-   ],
+   "art_cut": null,
    "funcs": []
   },
   "84": {

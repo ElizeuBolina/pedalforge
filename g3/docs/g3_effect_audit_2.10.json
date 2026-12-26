@@ -1,0 +1,1636 @@
+{
+ "effects": {
+  "0": {
+   "name": "M-Filter",
+   "free": 2316,
+   "status": "conferir",
+   "shares_with": [],
+   "hits": [
+    "D check: code at 0xc0043404 (STW.D2T2 B29,*+B20[6]) may run on into 0xc0043420"
+   ]
+  },
+  "1": {
+   "name": "TheVibe",
+   "free": 3248,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "2": {
+   "name": "Z-Organ",
+   "free": 0,
+   "status": "nada a cortar",
+   "shares_with": [],
+   "hits": []
+  },
+  "3": {
+   "name": "Slicer",
+   "free": 2520,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "4": {
+   "name": "PhaseDly",
+   "free": 3828,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "5": {
+   "name": "FilterDly",
+   "free": 3412,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "6": {
+   "name": "PitchDly",
+   "free": 3156,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "7": {
+   "name": "StereoDly",
+   "free": 1548,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "8": {
+   "name": "BitCrush",
+   "free": 604,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "9": {
+   "name": "Bomber",
+   "free": 1788,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "10": {
+   "name": "DuoPhase",
+   "free": 2716,
+   "status": "conferir",
+   "shares_with": [],
+   "hits": [
+    "B check: word 0xc0041046 at 0xc00094ac (code section)",
+    "B check: word 0xc0041000 at 0xc0054f8c (code section)"
+   ]
+  },
+  "11": {
+   "name": "MonoSynth",
+   "free": 2388,
+   "status": "conferir",
+   "shares_with": [],
+   "hits": [
+    "B check: word 0xc002de28 at 0x1181234c (code section)"
+   ]
+  },
+  "12": {
+   "name": "SeqFLTR",
+   "free": 2444,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "13": {
+   "name": "RndmFLTR",
+   "free": 1788,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "14": {
+   "name": "WarpPhase",
+   "free": 2500,
+   "status": "conferir",
+   "shares_with": [],
+   "hits": [
+    "B check: word 0xc0079410 at 0xc0053ff8 (code section)",
+    "B check: word 0xc003a120 at 0xc0054280 (code section)"
+   ]
+  },
+  "15": {
+   "name": "TrgHldDly",
+   "free": 2552,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "16": {
+   "name": "Cho+Dly",
+   "free": 1760,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "17": {
+   "name": "Cho+Rev",
+   "free": 2116,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "18": {
+   "name": "Dly+Rev",
+   "free": 2172,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "19": {
+   "name": "Comp+Phsr",
+   "free": 908,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "20": {
+   "name": "Comp+AWah",
+   "free": 1080,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "21": {
+   "name": "FLG+VCho",
+   "free": 1640,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "22": {
+   "name": "Comp+OD",
+   "free": 1728,
+   "status": "conferir",
+   "shares_with": [],
+   "hits": [
+    "B check: word 0xc0050810 at 0xc005dcac (code section)"
+   ]
+  },
+  "23": {
+   "name": "Comp",
+   "free": 1032,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "24": {
+   "name": "RackComp",
+   "free": 492,
+   "status": "ok",
+   "shares_with": [
+    25
+   ],
+   "hits": []
+  },
+  "25": {
+   "name": "M Comp",
+   "free": 320,
+   "status": "ok",
+   "shares_with": [
+    24
+   ],
+   "hits": []
+  },
+  "26": {
+   "name": "SlowATTCK",
+   "free": 2584,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "27": {
+   "name": "ZNR",
+   "free": 880,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "28": {
+   "name": "NoiseGate",
+   "free": 336,
+   "status": "ok",
+   "shares_with": [
+    29
+   ],
+   "hits": []
+  },
+  "29": {
+   "name": "DirtyGate",
+   "free": 472,
+   "status": "ok",
+   "shares_with": [
+    28
+   ],
+   "hits": []
+  },
+  "30": {
+   "name": "GraphicEQ",
+   "free": 344,
+   "status": "ok",
+   "shares_with": [
+    31
+   ],
+   "hits": []
+  },
+  "31": {
+   "name": "ParaEQ",
+   "free": 504,
+   "status": "ok",
+   "shares_with": [
+    30
+   ],
+   "hits": []
+  },
+  "32": {
+   "name": "CombFLTR",
+   "free": 424,
+   "status": "ok",
+   "shares_with": [
+    46
+   ],
+   "hits": []
+  },
+  "33": {
+   "name": "AutoWah",
+   "free": 568,
+   "status": "ok",
+   "shares_with": [
+    34
+   ],
+   "hits": []
+  },
+  "34": {
+   "name": "Resonance",
+   "free": 592,
+   "status": "ok",
+   "shares_with": [
+    33
+   ],
+   "hits": []
+  },
+  "35": {
+   "name": "Step",
+   "free": 504,
+   "status": "ok",
+   "shares_with": [
+    41,
+    44,
+    48,
+    55
+   ],
+   "hits": []
+  },
+  "36": {
+   "name": "Cry",
+   "free": 2424,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "37": {
+   "name": "Octave",
+   "free": 2092,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "38": {
+   "name": "Tremolo",
+   "free": 460,
+   "status": "ok",
+   "shares_with": [
+    40
+   ],
+   "hits": []
+  },
+  "39": {
+   "name": "Phaser",
+   "free": 1008,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "40": {
+   "name": "RingMod",
+   "free": 448,
+   "status": "ok",
+   "shares_with": [
+    38
+   ],
+   "hits": []
+  },
+  "41": {
+   "name": "Chorus",
+   "free": 520,
+   "status": "ok",
+   "shares_with": [
+    35,
+    44,
+    48,
+    55
+   ],
+   "hits": []
+  },
+  "42": {
+   "name": "Detune",
+   "free": 580,
+   "status": "ok",
+   "shares_with": [
+    49,
+    69
+   ],
+   "hits": []
+  },
+  "43": {
+   "name": "VintageCE",
+   "free": 1168,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "44": {
+   "name": "StereoCho",
+   "free": 568,
+   "status": "ok",
+   "shares_with": [
+    35,
+    41,
+    48,
+    55
+   ],
+   "hits": []
+  },
+  "45": {
+   "name": "Ensemble",
+   "free": 2672,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "46": {
+   "name": "VinFLNGR",
+   "free": 552,
+   "status": "ok",
+   "shares_with": [
+    32
+   ],
+   "hits": []
+  },
+  "47": {
+   "name": "DynaFLNGR",
+   "free": 472,
+   "status": "ok",
+   "shares_with": [
+    59
+   ],
+   "hits": []
+  },
+  "48": {
+   "name": "Vibrato",
+   "free": 536,
+   "status": "ok",
+   "shares_with": [
+    35,
+    41,
+    44,
+    55
+   ],
+   "hits": []
+  },
+  "49": {
+   "name": "PitchSHFT",
+   "free": 456,
+   "status": "ok",
+   "shares_with": [
+    42,
+    69
+   ],
+   "hits": []
+  },
+  "50": {
+   "name": "BendCho",
+   "free": 2900,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "51": {
+   "name": "MonoPitch",
+   "free": 440,
+   "status": "ok",
+   "shares_with": [
+    52,
+    70
+   ],
+   "hits": []
+  },
+  "52": {
+   "name": "HPS",
+   "free": 592,
+   "status": "ok",
+   "shares_with": [
+    51,
+    70
+   ],
+   "hits": []
+  },
+  "53": {
+   "name": "Delay",
+   "free": 0,
+   "status": "nada a cortar",
+   "shares_with": [
+    56
+   ],
+   "hits": []
+  },
+  "54": {
+   "name": "TapeEcho",
+   "free": 1196,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "55": {
+   "name": "ModDelay",
+   "free": 424,
+   "status": "ok",
+   "shares_with": [
+    35,
+    41,
+    44,
+    48
+   ],
+   "hits": []
+  },
+  "56": {
+   "name": "AnalogDly",
+   "free": 540,
+   "status": "ok",
+   "shares_with": [
+    53
+   ],
+   "hits": []
+  },
+  "57": {
+   "name": "ReverseDL",
+   "free": 1792,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "58": {
+   "name": "MultiTapD",
+   "free": 792,
+   "status": "ok",
+   "shares_with": [
+    65
+   ],
+   "hits": []
+  },
+  "59": {
+   "name": "DynaDelay",
+   "free": 656,
+   "status": "ok",
+   "shares_with": [
+    47
+   ],
+   "hits": []
+  },
+  "60": {
+   "name": "Hall",
+   "free": 416,
+   "status": "ok",
+   "shares_with": [
+    61,
+    62,
+    63,
+    64
+   ],
+   "hits": []
+  },
+  "61": {
+   "name": "Room",
+   "free": 412,
+   "status": "ok",
+   "shares_with": [
+    60,
+    62,
+    63,
+    64
+   ],
+   "hits": []
+  },
+  "62": {
+   "name": "TiledRoom",
+   "free": 468,
+   "status": "ok",
+   "shares_with": [
+    60,
+    61,
+    63,
+    64
+   ],
+   "hits": []
+  },
+  "63": {
+   "name": "Spring",
+   "free": 584,
+   "status": "ok",
+   "shares_with": [
+    60,
+    61,
+    62,
+    64
+   ],
+   "hits": []
+  },
+  "64": {
+   "name": "Arena",
+   "free": 456,
+   "status": "ok",
+   "shares_with": [
+    60,
+    61,
+    62,
+    63
+   ],
+   "hits": []
+  },
+  "65": {
+   "name": "EarlyRef",
+   "free": 636,
+   "status": "ok",
+   "shares_with": [
+    58
+   ],
+   "hits": []
+  },
+  "66": {
+   "name": "Air",
+   "free": 1724,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "67": {
+   "name": "PedalVx",
+   "free": 612,
+   "status": "ok",
+   "shares_with": [
+    68
+   ],
+   "hits": []
+  },
+  "68": {
+   "name": "PedalCry",
+   "free": 656,
+   "status": "ok",
+   "shares_with": [
+    67
+   ],
+   "hits": []
+  },
+  "69": {
+   "name": "PDL Pitch",
+   "free": 480,
+   "status": "ok",
+   "shares_with": [
+    42,
+    49
+   ],
+   "hits": []
+  },
+  "70": {
+   "name": "PDL MnPit",
+   "free": 496,
+   "status": "ok",
+   "shares_with": [
+    51,
+    52
+   ],
+   "hits": []
+  },
+  "71": {
+   "name": "Booster",
+   "free": 404,
+   "status": "ok",
+   "shares_with": [
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "72": {
+   "name": "OverDrive",
+   "free": 408,
+   "status": "ok",
+   "shares_with": [
+    71,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "73": {
+   "name": "T Scream",
+   "free": 412,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "74": {
+   "name": "Governor",
+   "free": 432,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "75": {
+   "name": "Dist+",
+   "free": 368,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "76": {
+   "name": "Dist 1",
+   "free": 348,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "77": {
+   "name": "Squeak",
+   "free": 428,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "78": {
+   "name": "FuzzSmile",
+   "free": 468,
+   "status": "conferir",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": [
+    "B check: word 0xc0085810 at 0xc005f10c (code section)"
+   ]
+  },
+  "79": {
+   "name": "GreatMuff",
+   "free": 500,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "80": {
+   "name": "MetalWRLD",
+   "free": 408,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "81": {
+   "name": "HotBox",
+   "free": 396,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "82": {
+   "name": "Z Wild",
+   "free": 532,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "83": {
+   "name": "Lead",
+   "free": 0,
+   "status": "nada a cortar",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "84": {
+   "name": "ExtremeDS",
+   "free": 828,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "85": {
+   "name": "Aco.Sim",
+   "free": 616,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "86": {
+   "name": "Z Clean",
+   "free": 528,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    87,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "87": {
+   "name": "Z MP1",
+   "free": 560,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    88,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "88": {
+   "name": "Z Bottom",
+   "free": 404,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    89,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "89": {
+   "name": "Z Dream",
+   "free": 448,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    90,
+    91
+   ],
+   "hits": []
+  },
+  "90": {
+   "name": "Z Scream",
+   "free": 516,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    91
+   ],
+   "hits": []
+  },
+  "91": {
+   "name": "Z Neos",
+   "free": 700,
+   "status": "ok",
+   "shares_with": [
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90
+   ],
+   "hits": []
+  },
+  "92": {
+   "name": "FD COMBO",
+   "free": 572,
+   "status": "ok",
+   "shares_with": [
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104
+   ],
+   "hits": []
+  },
+  "93": {
+   "name": "VX COMBO",
+   "free": 572,
+   "status": "ok",
+   "shares_with": [
+    92,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104
+   ],
+   "hits": []
+  },
+  "94": {
+   "name": "US BLUES",
+   "free": 748,
+   "status": "ok",
+   "shares_with": [
+    92,
+    93,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104
+   ],
+   "hits": []
+  },
+  "95": {
+   "name": "BG CRUNCH",
+   "free": 648,
+   "status": "ok",
+   "shares_with": [
+    92,
+    93,
+    94,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104
+   ],
+   "hits": []
+  },
+  "96": {
+   "name": "HW STACK",
+   "free": 440,
+   "status": "ok",
+   "shares_with": [
+    92,
+    93,
+    94,
+    95,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104
+   ],
+   "hits": []
+  },
+  "97": {
+   "name": "TANGERINE",
+   "free": 528,
+   "status": "ok",
+   "shares_with": [
+    92,
+    93,
+    94,
+    95,
+    96,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104
+   ],
+   "hits": []
+  },
+  "98": {
+   "name": "MS CRUNCH",
+   "free": 456,
+   "status": "ok",
+   "shares_with": [
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104
+   ],
+   "hits": []
+  },
+  "99": {
+   "name": "MS DRIVE",
+   "free": 672,
+   "status": "ok",
+   "shares_with": [
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    100,
+    101,
+    102,
+    103,
+    104
+   ],
+   "hits": []
+  },
+  "100": {
+   "name": "BG DRIVE",
+   "free": 688,
+   "status": "ok",
+   "shares_with": [
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    101,
+    102,
+    103,
+    104
+   ],
+   "hits": []
+  },
+  "101": {
+   "name": "DZ DRIVE",
+   "free": 524,
+   "status": "ok",
+   "shares_with": [
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    102,
+    103,
+    104
+   ],
+   "hits": []
+  },
+  "102": {
+   "name": "TW ROCK",
+   "free": 628,
+   "status": "ok",
+   "shares_with": [
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    103,
+    104
+   ],
+   "hits": []
+  },
+  "103": {
+   "name": "MATCH 30",
+   "free": 776,
+   "status": "ok",
+   "shares_with": [
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    104
+   ],
+   "hits": []
+  },
+  "104": {
+   "name": "FD VIBRO",
+   "free": 624,
+   "status": "ok",
+   "shares_with": [
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103
+   ],
+   "hits": []
+  },
+  "105": {
+   "name": "HD Reverb",
+   "free": 3744,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "106": {
+   "name": "Flanger",
+   "free": 1040,
+   "status": "ok",
+   "shares_with": [],
+   "hits": []
+  },
+  "107": {
+   "name": "THRU",
+   "free": 0,
+   "status": "nada a cortar",
+   "shares_with": [],
+   "hits": []
+  },
+  "108": {
+   "name": "TONE CITY",
+   "free": 528,
+   "status": "ok",
+   "shares_with": [
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116
+   ],
+   "hits": []
+  },
+  "109": {
+   "name": "B-BREAKER",
+   "free": 652,
+   "status": "ok",
+   "shares_with": [
+    108,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116
+   ],
+   "hits": []
+  },
+  "110": {
+   "name": "BGN DRIVE",
+   "free": 588,
+   "status": "ok",
+   "shares_with": [
+    108,
+    109,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116
+   ],
+   "hits": []
+  },
+  "111": {
+   "name": "DELUXE-R",
+   "free": 568,
+   "status": "ok",
+   "shares_with": [
+    108,
+    109,
+    110,
+    112,
+    113,
+    114,
+    115,
+    116
+   ],
+   "hits": []
+  },
+  "112": {
+   "name": "ALIEN",
+   "free": 532,
+   "status": "ok",
+   "shares_with": [
+    108,
+    109,
+    110,
+    111,
+    113,
+    114,
+    115,
+    116
+   ],
+   "hits": []
+  },
+  "113": {
+   "name": "REVO-1",
+   "free": 548,
+   "status": "ok",
+   "shares_with": [
+    108,
+    109,
+    110,
+    111,
+    112,
+    114,
+    115,
+    116
+   ],
+   "hits": []
+  },
+  "114": {
+   "name": "CAR DRIVE",
+   "free": 604,
+   "status": "ok",
+   "shares_with": [
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    115,
+    116
+   ],
+   "hits": []
+  },
+  "115": {
+   "name": "MS 1959",
+   "free": 608,
+   "status": "ok",
+   "shares_with": [
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    116
+   ],
+   "hits": []
+  },
+  "116": {
+   "name": "VX JMI",
+   "free": 564,
+   "status": "ok",
+   "shares_with": [
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115
+   ],
+   "hits": []
+  }
+ }
+}

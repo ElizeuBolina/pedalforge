@@ -50,15 +50,14 @@ def _art_cut(mem, hosts, eid):
     later = [q for q in others if q > p]
     if later and min(later) < hi:
         return None
-    refs = 0
-    word = struct.pack("<I", p)
+    refs = 0                        # data words pointing anywhere inside the art: only the image struct may
     for _, base, d in mem.secs:
-        k = d.find(word)
-        while k >= 0:
-            if (base + k) % 4 == 0:
+        if base < 0xC0064DC0 and base >= 0xC0000000:
+            continue                # .text: instruction words, not pointers
+        for v in struct.unpack_from(f"<{len(d) // 4}I", d, (-base) % 4):
+            if p <= v < hi:
                 refs += 1
-            k = d.find(word, k + 1)
-    if refs != 1:                   # only the image struct
+    if refs != 1:                   # e.g. Delay's and Lead's arts: a table points into the middle of them
         return None
     lo = p & ~3
     return (lo, hi) if hi - lo >= 64 else None
