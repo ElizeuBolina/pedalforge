@@ -77,6 +77,23 @@ class PackageInfoTest(unittest.TestCase):
         part = dict(MANIFEST, info={"name": "x", "type": "mod", "desc": "y", "params": {"RATE": "z"}})
         self.assertEqual(pedal_pkg.missing_info(part), ["knob LEVEL"])
 
+    def test_standard(self):
+        m = dict(MANIFEST, info={"name": "x", "type": "mod", "desc": {"pt": "a", "en": "b"},
+                                 "params": {"RATE": {"pt": "r", "en": "r"}, "LEVEL": "só pt"}})
+        files = {"pedal.json": b"", "src/fx.c": b'#include "lib.h"\n', "screen.png": b"", "NOTICE.txt": b""}
+        probs = pedal_pkg.standard_problems(m, files)
+        for want in ('spec "pfpedal-1.1"', "version (1.2.3)", "author", "info knob LEVEL in pt and en",
+                     "demo.wav", "README.md", "src/lib.h (included by src/fx.c)"):
+            self.assertIn(want, probs)
+        full = dict(m, spec=pedal_pkg.SPEC, version="1.0.0", author="a", created="2026-12-25", subtitle="S",
+                    category="Chorus", firmware="2.10", credits="c", license="l", defines=[],
+                    sizes={"code": 1, "const": 0, "data": 0}, demo={"peak": 0.5, "clipped": 0},
+                    info=dict(m["info"], params={"RATE": {"pt": "r", "en": "r"}, "LEVEL": {"pt": "l", "en": "l"}}))
+        files.update({"src/lib.h": b"", "demo.wav": b"", "README.md": b""})
+        self.assertEqual(pedal_pkg.standard_problems(full, files), [])
+        text = pedal_pkg.readme(full)
+        self.assertIn("| RATE |", text)
+        self.assertIn("## English", text)
     def test_type_from_category(self):
         self.assertEqual(effect_info.package_type({"category": "Chorus"}), "mod")
         self.assertEqual(effect_info.package_type({"category": "Overdrive"}), "drv")

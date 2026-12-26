@@ -20,9 +20,17 @@ pedal.json:
         {"name": full name, "type": amp|drv|dyn|flt|mod|dly|rev|cab, "desc": description,
          "params": {KNOB NAME: what it does}}; each text a string or {"pt": ..., "en": ...}.
 
+The standard ("spec": "pfpedal-1.1", what a curated pedal must have; standard_problems() lists what is missing):
+    pedal.json   every key above, plus spec, version (1.2.3), author, created (YYYY-MM-DD); sizes measured
+                 (not null); demo; info complete: name, type, desc in pt and en, every knob in pt and en
+    src/         every C source and every header they #include "..."
+    screen.png, demo.wav, NOTICE.txt (credits and licence) and README.md (made from pedal.json by pack)
+
 Usage:
-    python pedal_pkg.py pack FOLDER OUT.pfpedal [--demo] [--screen] [--sizes]   (FOLDER has pedal.json and src/)
+    python pedal_pkg.py pack FOLDER OUT.pfpedal [--demo] [--screen] [--sizes]   (FOLDER has pedal.json and src/;
+        a screen.png / demo.wav already in FOLDER is kept when not rendered again)
     python pedal_pkg.py show FILE.pfpedal
+    python pedal_pkg.py check FILE.pfpedal          (what it lacks for the standard; exit 1 if anything)
 """
 import argparse
 import io
@@ -36,6 +44,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 FORMAT = 1
+SPEC = "pfpedal-1.1"
 SUFFIX = ".pfpedal"
 MAX_FILE = 8 << 20                 # the whole file
 MAX_MEMBER = 4 << 20               # any member, unpacked
@@ -143,6 +152,75 @@ def missing_info(m):
     return out
 
 
+def _both(v):
+    return isinstance(v, dict) and bool(v.get("pt")) and bool(v.get("en"))
+
+
+def standard_problems(m, files):
+    """What a pedal lacks for the standard (SPEC): [] when it follows it."""
+    out = []
+    if m.get("spec") != SPEC:
+        out.append(f'spec "{SPEC}"')
+    for k in ("subtitle", "category", "firmware", "credits", "license", "author"):
+        if not m.get(k):
+            out.append(k)
+    if not re.match(r"^\d+\.\d+\.\d+$", str(m.get("version", ""))):
+        out.append("version (1.2.3)")
+    if not re.match(r"^\d{4}-\d\d-\d\d$", str(m.get("created", ""))):
+        out.append("created (YYYY-MM-DD)")
+    if "defines" not in m:
+        out.append("defines (may be [])")
+    sz = m.get("sizes")
+    if not isinstance(sz, dict) or any(not isinstance(sz.get(k), int) for k in ("code", "const", "data")):
+        out.append("sizes measured with the TI compiler (pack --sizes)")
+    if not isinstance(m.get("demo"), dict):
+        out.append("demo (pack --demo)")
+    out += [f"info {x}" for x in missing_info(m)]
+    info = m.get("info") or {}
+    if info.get("desc") and not _both(info["desc"]):
+        out.append("info desc in pt and en")
+    out += [f"info knob {k} in pt and en" for k, v in (info.get("params") or {}).items() if not _both(v)]
+    for f in ("screen.png", "demo.wav", "NOTICE.txt", "README.md"):
+        if f not in files:
+            out.append(f)
+    for name, data in files.items():
+        if name.startswith("src/") and name.endswith(SOURCE_SUFFIXES):
+            for inc in re.findall(rb'#\s*include\s+"([^"]+)"', data):
+                if f"src/{inc.decode()}" not in files:
+                    out.append(f"src/{inc.decode()} (included by {name})")
+    return out
+
+
+def _t(v, lang):
+    return v.get(lang) or "" if isinstance(v, dict) else (v or "")
+
+
+def readme(m):
+    """README.md of a pedal, made from its pedal.json: every field, for people reading the file."""
+    info = m.get("info") or {}
+    sz = m.get("sizes") or {}
+    lines = [f"# {_t(info.get('name'), 'pt') or m['name']}", "",
+             f"`{m['id']}` · versão {m.get('version', '?')} · {m.get('author', '?')} · {m.get('created', '?')}", "",
+             _t(info.get("desc"), "pt"), "", "## Na pedaleira", "",
+             f"- Tela: **{m['title']}** / {m.get('subtitle', '')} · categoria {m.get('category', '')} · tipo "
+             f"`{info.get('type', '?')}`",
+             f"- Pedaleira {m['pedal'].upper()}, firmware {m.get('firmware', '?')}; rotina `{m['entry']}`",
+             f"- Tamanho (TI): código {sz.get('code', '?')} B, constantes {sz.get('const', '?')} B, dados "
+             f"{sz.get('data', '?')} B", "", "| Knob | Máx | Padrão | O que faz |", "|---|---|---|---|"]
+    for k in m.get("knobs", []):
+        lines.append(f"| {k['name']} | {k['max']} | {k['default']} | "
+                     f"{_t((info.get('params') or {}).get(k['name']), 'pt')} |")
+    lines += ["", "## Código", ""] + [f"- `src/{s}`" for s in m["sources"]]
+    if m.get("defines"):
+        lines.append("- defines: " + ", ".join(f"`{d}`" for d in m["defines"]))
+    lines += ["", "## Créditos e licença", "", str(m.get("credits", "")), "", str(m.get("license", "")), "",
+              "---", "", "## English", "", f"**{_t(info.get('name'), 'en') or m['name']}**", "",
+              _t(info.get("desc"), "en"), ""]
+    for k in m.get("knobs", []):
+        lines.append(f"- **{k['name']}**: {_t((info.get('params') or {}).get(k['name']), 'en')}")
+    return "\n".join(lines) + "\n"
+
+
 def read(path):
     """(manifest, {member: bytes}) of a .pfpedal, checked. Raises PedalError."""
     path = Path(path)
@@ -243,8 +321,12 @@ def pack(folder, out, demo=False, screen=False, sizes=False, updater=None):
             buf = io.BytesIO()
             sf.write(buf, np.concatenate([x, y]), ps.FS, format="WAV", subtype="PCM_16")   # dry, then the effect
             members["demo.wav"] = buf.getvalue()
+        for keep in ("screen.png", "demo.wav"):
+            if keep not in members and (folder / keep).exists():
+                members[keep] = (folder / keep).read_bytes()
         if (folder / "NOTICE.txt").exists():
             members["NOTICE.txt"] = (folder / "NOTICE.txt").read_bytes()
+        members["README.md"] = readme(m).encode("utf-8")
         members["pedal.json"] = json.dumps(m, indent=1, ensure_ascii=False).encode("utf-8")
         out = Path(out)
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
@@ -296,7 +378,14 @@ def main():
     p.add_argument("--updater")
     s = sub.add_parser("show")
     s.add_argument("file")
+    c = sub.add_parser("check")
+    c.add_argument("file")
     a = ap.parse_args()
+    if a.cmd == "check":
+        m, files = read(a.file)
+        probs = standard_problems(m, files)
+        print(f"{a.file}: " + ("segue o padrão " + SPEC if not probs else "falta: " + "; ".join(probs)))
+        sys.exit(1 if probs else 0)
     if a.cmd == "pack":
         out, m = pack(a.folder, a.out, a.demo, a.screen, a.sizes, a.updater)
         print(f"{out}: {m['name']} ({out.stat().st_size} B), sizes {m.get('sizes')}")
