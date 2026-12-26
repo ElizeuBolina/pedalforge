@@ -69,6 +69,14 @@ class PackageInfoTest(unittest.TestCase):
         self.assertFalse(got.edited)
         self.assertEqual(effect_info.apply(cat)[11].cat, "mod")
 
+    def test_import_needs_every_text(self):
+        full = dict(MANIFEST, info={"name": "Chorus BBD", "type": "mod", "desc": "chorus",
+                                    "params": {"RATE": "velocidade", "LEVEL": "volume"}})
+        self.assertEqual(pedal_pkg.missing_info(full), [])
+        self.assertEqual(pedal_pkg.missing_info(dict(MANIFEST)), ["name", "type", "desc", "knob RATE", "knob LEVEL"])
+        part = dict(MANIFEST, info={"name": "x", "type": "mod", "desc": "y", "params": {"RATE": "z"}})
+        self.assertEqual(pedal_pkg.missing_info(part), ["knob LEVEL"])
+
     def test_type_from_category(self):
         self.assertEqual(effect_info.package_type({"category": "Chorus"}), "mod")
         self.assertEqual(effect_info.package_type({"category": "Overdrive"}), "drv")

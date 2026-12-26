@@ -344,6 +344,10 @@ class LibraryPage(QWidget):
 
     def import_file(self, path):
         try:
+            gap = pedal_pkg.missing_info(pedal_pkg.read(path)[0])
+            if gap:
+                raise pedal_pkg.PedalError(t("faltam as descrições em pedal.json \"info\": ",
+                                             "descriptions missing in pedal.json \"info\": ") + ", ".join(gap))
             m, _, replaced = pedal_pkg.install(path, self.base())
         except (pedal_pkg.PedalError, OSError) as e:
             QMessageBox.warning(self, t("Importar pedal", "Import pedal"), t(f"Não deu para importar: {e}", f"Could not import: {e}"))

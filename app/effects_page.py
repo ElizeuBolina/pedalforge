@@ -525,6 +525,7 @@ class EffectDialog(QDialog):
         cfg = self.page.win.cfg
         if m["id"] in placed(cfg):
             set_placed(cfg, m["id"], None)
+            self.page._why = t(f"{self.e.name} desabilitado", f"{self.e.name} disabled")
             msg = t("Desabilitado: fica fora da próxima imagem.", "Disabled: it stays out of the next image.")
         else:
             d = PlaceDialog(self.page, m)
@@ -536,6 +537,7 @@ class EffectDialog(QDialog):
             set_placed(cfg, m["id"], host)
             if rhythm:
                 cfg["g3_no_rhythm"] = True
+            self.page._why = t(f"{self.e.name} habilitado", f"{self.e.name} enabled")
             msg = t("Habilitado: entra na próxima imagem (gere e grave pela página Firmware).",
                     "Enabled: it goes in the next image (build and flash it on the Firmware page).")
         settings.save(cfg)
@@ -552,6 +554,8 @@ class EffectDialog(QDialog):
         off = self.e.id not in disabled(cfg)
         set_disabled(cfg, self.e.id, off)
         settings.save(cfg)
+        self.page._why = (t(f"{self.e.name} removido", f"{self.e.name} removed") if off else
+                          t(f"{self.e.name} mantido", f"{self.e.name} kept"))
         self.page.refresh()
         self._fill()
         fwp = getattr(self.page.win, "firmware_page", None)
@@ -733,10 +737,20 @@ class EffectsPage(QWidget):
         self.mem_bar.setValue(min(used, total))
         self.mem_bar.setStyleSheet("QProgressBar::chunk { background: #c0392b; }" if used > total else "")
         free = total - used
-        self.mem_title.setText(t(f"Memória: {kb(used)} de {kb(total)} · " + (f"{kb(free)} livres" if free >= 0 else
-                                 f"faltam {kb(-free)}"), f"Memory: {kb(used)} of {kb(total)} · " +
-                                 (f"{kb(free)} free" if free >= 0 else f"{kb(-free)} short")))
-        rows = [f"<b>{t('Espaço', 'Room')}:</b> " + " + ".join(f"{n} {kb(v)}" for n, v in b["room"])]
+        last = getattr(self, "_last_free", None)
+        if last is not None and last != free:            # what the last change did, shown until the next one
+            delta = free - last
+            self._change = (f"<span style='color:{'#5fbf6f' if delta > 0 else '#e0705f'}'>"
+                            f"{'+' if delta > 0 else '−'}{kb(abs(delta))} {t('livres', 'free')}</span>"
+                            + (f" · {self._why}" if getattr(self, "_why", "") else ""))
+        self._last_free, self._why = free, ""
+        self.mem_title.setText(t(f"Livre: {kb(free)}", f"Free: {kb(free)}") if free >= 0 else
+                               t(f"Falta: {kb(-free)}", f"Short: {kb(-free)}"))
+        rows = [t(f"Ocupado {kb(used)} de {kb(total)} da próxima imagem",
+                  f"{kb(used)} of {kb(total)} of the next image in use")]
+        if getattr(self, "_change", ""):
+            rows.append(t("Última mudança: ", "Last change: ") + self._change)
+        rows.append(f"<b>{t('Espaço', 'Room')}:</b> " + " + ".join(f"{n} {kb(v)}" for n, v in b["room"]))
         if b["used"]:
             rows += [f"<b>{n}</b> {kb(v)}" + (f" <span style='color:#8d909a'>({d})</span>" if d else "")
                      for n, v, d in b["used"]]
@@ -781,7 +795,7 @@ class EffectsPage(QWidget):
         if e.name == "CabIR":
             n = len(fwp.project.irs)
             if not n:
-                return [t("sem IRs", "no IRs")], t("carregue IRs na página Firmware", "load IRs on the Firmware page")
+                return [t("sem IRs", "no IRs")], t("IRs: página Firmware", "IRs: Firmware page")
             try:
                 sp = fwp._space()
                 size = kb(sp["total"] + 12)
@@ -796,7 +810,7 @@ class EffectsPage(QWidget):
             has = bool(getattr(fwp.nam, "capture", None))
             return [kb(sp["total"] + 12), t(f"{n} IR(s)", f"{n} IR(s)")], (
                 t("na próxima imagem", "in the next image") if mode == "nam" and has else
-                t("escolha a captura na página Firmware", "choose the capture on the Firmware page") if mode == "nam" else
+                t("captura: página Firmware", "capture: Firmware page") if mode == "nam" else
                 t("modo CabIR ativo", "CabIR mode on"))
         return None
 
@@ -896,6 +910,11 @@ class EffectsPage(QWidget):
         ok, bad = [], []
         for p in paths:
             try:
+                m, _files = pedal_pkg.read(p)
+                gap = pedal_pkg.missing_info(m)
+                if gap:
+                    raise pedal_pkg.PedalError(t("faltam as descrições em pedal.json \"info\": ",
+                                                 "descriptions missing in pedal.json \"info\": ") + ", ".join(gap))
                 m, _dest, _replaced = pedal_pkg.install(p, settings.DIR)
                 ok.append(m["name"])
             except (pedal_pkg.PedalError, OSError) as err:

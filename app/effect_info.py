@@ -163,9 +163,9 @@ FIXED = {"CabIR", "NAM"}             # PedalForge's own effects: described here,
 
 
 def editable(e):
-    """Only the user's own pedals (Biblioteca) can be described by the user: the pedal's stock effects, CabIR and
-    NAM keep the texts that ship with the app."""
-    return e.custom and e.name not in FIXED and bool(e.params)
+    """No effect is edited in the app: the stock ones, CabIR and NAM keep the texts that ship with the app, and the
+    user's pedals bring theirs in the .pfpedal ("info", checked on import: pedal_pkg.missing_info)."""
+    return False
 
 
 def save(e, name, typ, desc, params):

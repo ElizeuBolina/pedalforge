@@ -133,6 +133,16 @@ def _info(info, knob_names):
     return out
 
 
+def missing_info(m):
+    """What a pedal's "info" lacks for PedalForge to import it (its texts cannot be edited in the app):
+    [] when complete, else e.g. ["desc", "knob RATE"]."""
+    info = m.get("info") or {}
+    out = [k for k in ("name", "type", "desc") if not info.get(k)]
+    params = info.get("params") or {}
+    out += [f"knob {k['name']}" for k in m.get("knobs", []) if not params.get(k["name"])]
+    return out
+
+
 def read(path):
     """(manifest, {member: bytes}) of a .pfpedal, checked. Raises PedalError."""
     path = Path(path)
