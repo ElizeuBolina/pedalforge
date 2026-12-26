@@ -621,21 +621,10 @@ class EffectsPage(QWidget):
                                "knob does. On the G3, removing an effect takes the code and screen only it uses out of the "
                                "next image, and that room goes to IRs, NAM and library pedals (EXPERIMENTAL)."),
                              "muted", wrap=True))
+        head.addStretch(1)
         top.addLayout(head, 1)
-        mem = QVBoxLayout()
-        mem.setSpacing(4)
-        self.mem_title = label("", "h2")
-        mem.addWidget(self.mem_title)
-        self.mem_bar = QProgressBar()
-        self.mem_bar.setTextVisible(False)
-        self.mem_bar.setFixedHeight(10)
-        self.mem_bar.setMinimumWidth(320)
-        mem.addWidget(self.mem_bar)
-        self.mem_text = label("", "muted", wrap=True)
-        self.mem_text.setMaximumWidth(460)
-        self.mem_text.setTextFormat(Qt.RichText)
-        mem.addWidget(self.mem_text)
-        top.addLayout(mem)
+        top.addSpacing(16)
+        top.addWidget(self._memory_panel(), 0, Qt.AlignTop)
         outer.addLayout(top)
 
         self.search = QLineEdit()
@@ -645,15 +634,6 @@ class EffectsPage(QWidget):
         self.search.textChanged.connect(lambda _t: self.refresh())
         bar = QHBoxLayout()
         bar.addWidget(self.search, 1)
-        legend = QLabel(t("Tamanho e DSP: ", "Size and DSP: ") +
-                        f"<span style='color:{scale_colour(0)}'>{t('pouco', 'little')}</span> → "
-                        f"<span style='color:{scale_colour(0.5)}'>{t('médio', 'medium')}</span> → "
-                        f"<span style='color:{scale_colour(1)}'>{t('muito', 'a lot')}</span>")
-        legend.setObjectName("muted")
-        legend.setToolTip(t(f"Vermelho a partir de {kb(SIZE_HIGH)} (a seção nova tem {kb(SECTION)}) e DSP {num(DSP_HIGH)} "
-                            "(um patch da G3 aceita até 210).", f"Red from {kb(SIZE_HIGH)} (the new section has "
-                            f"{kb(SECTION)}) and DSP {num(DSP_HIGH)} (a G3 patch takes up to 210)."))
-        bar.addWidget(legend)
         imp = QPushButton(t("Importar efeitos…", "Import effects…"))
         imp.setObjectName("primary")
         imp.setToolTip(t("Traz um ou mais arquivos .pfpedal (código, tela e descrições). Eles entram desabilitados.",
@@ -665,6 +645,7 @@ class EffectsPage(QWidget):
             b.clicked.connect(lambda _c=False, closed=closed: self.fold_all(closed))
             bar.addWidget(b)
         outer.addLayout(bar)
+        outer.addLayout(self._filter_bar())
 
         scroll = QScrollArea()
         scroll.setObjectName("pageScroll")
@@ -678,6 +659,155 @@ class EffectsPage(QWidget):
         self.col.setContentsMargins(0, 4, 6, 12)
         self.col.setSpacing(10)
         self._shown_key = None
+
+    # ------------------------------------------------------------ header and filters
+    def _memory_panel(self):
+        """The next image's flash as a card: what is free (big), a bar coloured by how full it is, tiles with
+        where the room comes from and what takes it, the last change and the size/DSP colour legend."""
+        panel = QFrame()
+        panel.setObjectName("memPanel")
+        panel.setStyleSheet("QFrame#memPanel { background: #181a20; border: 1px solid #2a2d36; border-radius: 12px; }"
+                            "QFrame#memTile { background: #20232b; border: 1px solid #2c3039; border-radius: 8px; }"
+                            "QLabel { background: transparent; border: none; }")
+        panel.setMinimumWidth(470)
+        panel.setMaximumWidth(560)
+        v = QVBoxLayout(panel)
+        v.setContentsMargins(16, 12, 16, 12)
+        v.setSpacing(8)
+        row = QHBoxLayout()
+        cap = label(t("MEMÓRIA DA PRÓXIMA IMAGEM", "NEXT IMAGE MEMORY"), "muted")
+        cap.setStyleSheet("font-size: 8pt; letter-spacing: 1px; font-weight: bold;")
+        row.addWidget(cap)
+        row.addStretch(1)
+        self.mem_pct = label("", "muted")
+        row.addWidget(self.mem_pct)
+        v.addLayout(row)
+        self.mem_title = label("", "h2")
+        self.mem_title.setTextFormat(Qt.RichText)
+        v.addWidget(self.mem_title)
+        self.mem_bar = QProgressBar()
+        self.mem_bar.setTextVisible(False)
+        self.mem_bar.setFixedHeight(12)
+        v.addWidget(self.mem_bar)
+        self.tiles_box = QWidget()
+        tiles = QHBoxLayout(self.tiles_box)
+        tiles.setContentsMargins(0, 2, 0, 2)
+        tiles.setSpacing(6)
+        self.tiles = {}
+        for key, title in (("section", t("Seção nova", "New section")), ("rhythm", t("Ritmo", "Rhythm")),
+                           ("removed", t("Removidos", "Removed")), ("used", t("Em uso", "In use"))):
+            tile = QFrame()
+            tile.setObjectName("memTile")
+            tv = QVBoxLayout(tile)
+            tv.setContentsMargins(8, 5, 8, 5)
+            tv.setSpacing(0)
+            name = label(title, "muted")
+            name.setStyleSheet("font-size: 8pt;")
+            value = label("")
+            value.setStyleSheet("font-weight: bold; font-size: 10pt;")
+            tv.addWidget(name)
+            tv.addWidget(value)
+            tiles.addWidget(tile, 1)
+            self.tiles[key] = value
+        v.addWidget(self.tiles_box)
+        self.mem_text = label("", "muted", wrap=True)
+        self.mem_text.setTextFormat(Qt.RichText)
+        v.addWidget(self.mem_text)
+        legend = QLabel(t("Tamanho e DSP: ", "Size and DSP: ") +
+                        f"<span style='color:{scale_colour(0)}'>● {t('pouco', 'little')}</span>  "
+                        f"<span style='color:{scale_colour(0.5)}'>● {t('médio', 'medium')}</span>  "
+                        f"<span style='color:{scale_colour(1)}'>● {t('muito', 'a lot')}</span>")
+        legend.setObjectName("muted")
+        legend.setStyleSheet("font-size: 8pt;")
+        legend.setToolTip(t(f"Vermelho a partir de {kb(SIZE_HIGH)} (a seção nova tem {kb(SECTION)}) e DSP {num(DSP_HIGH)} "
+                            "(um patch da G3 aceita até 210).", f"Red from {kb(SIZE_HIGH)} (the new section has "
+                            f"{kb(SECTION)}) and DSP {num(DSP_HIGH)} (a G3 patch takes up to 210)."))
+        v.addWidget(legend)
+        return panel
+
+    @staticmethod
+    def origin_filters():
+        return (("all", t("Todos", "All")), ("stock", t("Fábrica", "Stock")), ("mine", t("Criados", "Created")),
+                ("pf", "PedalForge"))
+
+    @staticmethod
+    def state_filters():
+        return (("all", t("Todos", "All")), ("active", t("Ativos", "Active")), ("removed", t("Removidos", "Removed")),
+                ("removable", t("Removíveis", "Removable")), ("blocked", t("Bloqueados", "Locked")))
+
+    @staticmethod
+    def sorts():
+        return (("name", t("Nome", "Name")), ("size", t("Tamanho", "Size")), ("dsp", "DSP"))
+
+    def _filter_bar(self):
+        """Chips for origin and state, and the order of the cards; they combine with the search."""
+        from PySide6.QtWidgets import QButtonGroup
+        row = QHBoxLayout()
+        row.setSpacing(6)
+        self.filters = {"origin": "all", "state": "all", "sort": "name"}
+        self._filter_groups = {}
+        for key, title, opts in (("origin", t("Origem", "Origin"), self.origin_filters()),
+                                 ("state", t("Estado", "State"), self.state_filters())):
+            cap = label(title + ":", "muted")
+            row.addWidget(cap)
+            group = QButtonGroup(self)
+            group.setExclusive(True)
+            for i, (val, text) in enumerate(opts):
+                b = QPushButton(text)
+                b.setObjectName("chip")
+                b.setCheckable(True)
+                b.setChecked(val == "all")
+                b.setProperty("filter", val)
+                group.addButton(b, i)
+                row.addWidget(b)
+            group.idClicked.connect(lambda i, key=key, opts=opts: self.set_filter(key, opts[i][0]))
+            self._filter_groups[key] = group
+            row.addSpacing(14)
+        row.addStretch(1)
+        row.addWidget(label(t("Ordenar:", "Sort:"), "muted"))
+        self.sort_box = QComboBox()
+        for val, text in self.sorts():
+            self.sort_box.addItem(text, val)
+        self.sort_box.currentIndexChanged.connect(lambda _i: self.set_filter("sort", self.sort_box.currentData()))
+        row.addWidget(self.sort_box)
+        return row
+
+    def set_filter(self, key, value):
+        """Sets a filter ("origin", "state" or "sort") and redraws the cards."""
+        self.filters[key] = value
+        if key in self._filter_groups:
+            for b in self._filter_groups[key].buttons():
+                b.setChecked(b.property("filter") == value)
+        elif key == "sort":
+            i = self.sort_box.findData(value)
+            if i >= 0 and i != self.sort_box.currentIndex():
+                self.sort_box.setCurrentIndex(i)
+        self.refresh()
+
+    def origin_of(self, e):
+        return "mine" if self.package(e.id) else "pf" if e.name in ("CabIR", "NAM") or e.custom else "stock"
+
+    def state_of(self, e, off, placements):
+        """The state filters the card belongs to: {"active" or "removed", maybe "removable" / "blocked"}."""
+        pk = self.package(e.id)
+        removed = (pk is not None and placements.get(pk[0]["id"]) is None) or (pk is None and e.id in off)
+        out = {"removed" if removed else "active"}
+        if self.pedal == "g3" and pk is None and not e.custom and e.id >= 0 and e.id not in NOT_DISABLED:
+            if shared_with(e.id):
+                out.add("blocked")
+            elif freeable(e.id) > 0:
+                out.add("removable")
+        return out
+
+    def size_of(self, e, b):
+        """The size the card shows (for sorting): a library pedal's bytes, CabIR/NAM's use, a stock effect's own."""
+        pk = self.package(e.id)
+        if pk:
+            from .library import pedal_bytes
+            return (pedal_bytes(pk[0]) or 0) + ART + 12
+        if e.name in ("CabIR", "NAM"):
+            return sum(v for n, v, _d in b.get("used", []) if n == e.name)
+        return freeable(e.id) if self.pedal == "g3" and not e.custom and e.id >= 0 else 0
 
     # ------------------------------------------------------------ data
     @property
@@ -774,15 +904,32 @@ class EffectsPage(QWidget):
         if self.pedal != "g3":
             self.mem_title.setText(t("Memória", "Memory"))
             self.mem_bar.hide()
+            self.tiles_box.hide()
+            self.mem_pct.setText("")
             self.mem_text.setText(t("O tamanho de cada efeito e o remover valem só para a G3 por enquanto.",
                                     "Effect sizes and removal are for the G3 only, for now."))
             return
         b = budget(self.win)
         total, used = b["total"], b["in_use"]
         self.mem_bar.show()
+        self.tiles_box.show()
         self.mem_bar.setRange(0, max(1, total))
         self.mem_bar.setValue(min(used, total))
-        self.mem_bar.setStyleSheet("QProgressBar::chunk { background: #c0392b; }" if used > total else "")
+        fill = used / total if total else 1.0
+        self.mem_bar.setStyleSheet("QProgressBar { background: #262932; border: none; border-radius: 6px; }"
+                                   f"QProgressBar::chunk {{ background: {scale_colour(fill)}; border-radius: 6px; }}")
+        self.mem_pct.setText(t(f"{num(100 * fill, 1)}% ocupado", f"{num(100 * fill, 1)}% in use"))
+        room = dict(b["room"])
+        removed = sum(v for n, v in b["room"] if n not in (t("seção nova", "new section"),
+                                                            t("ritmo sem bateria", "rhythm without drums")))
+        self.tiles["section"].setText(kb(room.get(t("seção nova", "new section"), 0)))
+        rh = room.get(t("ritmo sem bateria", "rhythm without drums"))
+        self.tiles["rhythm"].setText(f"+{kb(rh)}" if rh else t("mantido", "kept"))
+        self.tiles["removed"].setText(f"+{kb(removed)}" if removed else "—")
+        self.tiles["removed"].setToolTip(t(f"{len(b.get('removed', []))} efeito(s) removido(s)",
+                                           f"{len(b.get('removed', []))} effect(s) removed"))
+        self.tiles["used"].setText(f"<span style='color:{scale_colour(fill)}'>{kb(used)}</span>")
+        self.tiles["used"].setTextFormat(Qt.RichText)
         free = total - used
         last = getattr(self, "_last_free", None)
         if last is not None and last != free:            # what the last change did, shown until the next one
@@ -791,13 +938,14 @@ class EffectsPage(QWidget):
                             f"{'+' if delta > 0 else '−'}{kb(abs(delta))} {t('livres', 'free')}</span>"
                             + (f" · {self._why}" if getattr(self, "_why", "") else ""))
         self._last_free, self._why = free, ""
-        self.mem_title.setText(t(f"Livre: {kb(free)}", f"Free: {kb(free)}") if free >= 0 else
-                               t(f"Falta: {kb(-free)}", f"Short: {kb(-free)}"))
-        rows = [t(f"Ocupado {kb(used)} de {kb(total)} da próxima imagem",
-                  f"{kb(used)} of {kb(total)} of the next image in use")]
+        colour = "#5fbf6f" if free >= 0 else "#e0705f"
+        self.mem_title.setText(
+            f"<span style='font-size:22pt; font-weight:800; color:{colour}'>{kb(abs(free))}</span>"
+            f"<span style='color:#8d909a; font-size:11pt'>  {t('livres', 'free') if free >= 0 else t('faltando', 'short')}"
+            f" {t('de', 'of')} {kb(total)}</span>")
+        rows = []
         if getattr(self, "_change", ""):
             rows.append(t("Última mudança: ", "Last change: ") + self._change)
-        rows.append(f"<b>{t('Espaço', 'Room')}:</b> " + " + ".join(f"{n} {kb(v)}" for n, v in b["room"]))
         if b["used"]:
             rows += [f"<b>{n}</b> {kb(v)}" + (f" <span style='color:#8d909a'>({d})</span>" if d else "")
                      for n, v, d in b["used"]]
@@ -868,16 +1016,28 @@ class EffectsPage(QWidget):
         off = disabled(self.win.cfg) if self.pedal == "g3" else set()
         sz = sizes() if self.pedal == "g3" else {}
         query = self.search.text().strip().lower()
+        b = budget(self.win) if self.pedal == "g3" else {}
+        from .library import placed
+        places = placed(self.win.cfg)
+        fl = getattr(self, "filters", {"origin": "all", "state": "all", "sort": "name"})
         groups = {typ: [] for typ in effect_info.TYPES}
         for e in cat.values():
             info = effect_info.get(e)
             hay = f"{e.name} {info.name} {info.desc} {self.type_label(info.type)}".lower()
             if query and query not in hay:
                 continue
+            if fl["origin"] != "all" and self.origin_of(e) != fl["origin"]:
+                continue
+            if fl["state"] != "all" and fl["state"] not in self.state_of(e, off, places):
+                continue
             groups.setdefault(info.type, []).append((e, info))
-        b = budget(self.win) if self.pedal == "g3" else {}
-        from .library import placed
-        key = (self.pedal, query, tuple(sorted(off)), tuple(sorted(b.get("taken", {}).items())),
+        order = {"name": lambda x: x[0].name.lower(),
+                 "size": lambda x: (-self.size_of(x[0], b), x[0].name.lower()),
+                 "dsp": lambda x: (-(x[0].cost or 0), x[0].name.lower())}[fl["sort"]]
+        for typ in groups:
+            groups[typ].sort(key=order)
+        filtering = bool(query) or fl["origin"] != "all" or fl["state"] != "all"
+        key = (self.pedal, query, tuple(sorted(fl.items())), tuple(sorted(off)), tuple(sorted(b.get("taken", {}).items())),
                tuple(sorted(b.get("hosting", {}).items())), tuple(sorted(placed(self.win.cfg).items())),
                tuple((n, v) for n, v, _d in b.get("used", [])), b.get("mode"),
                tuple((typ, tuple((e.id, e.name, e.cat, i.name, i.edited) for e, i in items)) for typ, items in groups.items()))
@@ -896,21 +1056,18 @@ class EffectsPage(QWidget):
         for typ, items in groups.items():
             if not items:
                 continue
-            total = sum(freeable(e.id) for e, _ in items if not e.custom and e.id >= 0)
-            if typ == "cab":                            # what CabIR / NAM take in the next image (Firmware page)
-                total = sum(v for n, v, _d in b.get("used", []) if n in ("CabIR", "NAM"))
+            total = sum(self.size_of(e, b) for e, _ in items)   # what the cards show: own code, pedal, IRs/NAM
 
             colour = effects.CATS[typ][1]
-            folded = typ in self.collapsed() and not query        # a search shows every group that matches
+            folded = typ in self.collapsed() and not filtering    # a search or filter shows every group that matches
             head = GroupHeader(f"<span style='color:{QColor(colour).lighter(150).name()}'>{self.type_label(typ)}</span>"
                                f"<span style='color:#8d909a; font-weight:normal'>  ·  {len(items)} "
                                f"{t('efeito(s)', 'effect(s)')}{'  ·  ' + kb(total) if sz else ''}</span>", folded)
             head.toggled.connect(lambda open_, typ=typ: self._fold(typ, not open_))
             self.col.addWidget(head)
             cards = []
-            for e, info in sorted(items, key=lambda x: x[0].name.lower()):
-                origin = "mine" if self.package(e.id) else "pf" if e.name in ("CabIR", "NAM") or e.custom else "stock"
-                card = EffectCard(e, info, *self.card_state(e, e.id in off, b), origin=origin)
+            for e, info in items:
+                card = EffectCard(e, info, *self.card_state(e, e.id in off, b), origin=self.origin_of(e))
                 card.clicked.connect(self.open)
                 cards.append(card)
                 shown += 1
@@ -920,7 +1077,8 @@ class EffectsPage(QWidget):
             head.toggled.connect(box.setVisible)
             self.col.addWidget(box)
         if not shown:
-            self.col.addWidget(label(t("Nenhum efeito com essa busca.", "No effect matches the search."), "muted"))
+            self.col.addWidget(label(t("Nenhum efeito com essa busca e esses filtros.",
+                                       "No effect matches the search and filters."), "muted"))
         self.col.addStretch(1)
 
     def collapsed(self):
