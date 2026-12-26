@@ -43,7 +43,7 @@ class PedalPkg(unittest.TestCase):
         out, m = pp.pack(self.folder, self.tmp / "drive.pfpedal")
         m2, files = pp.read(out)
         self.assertEqual(m2["id"], "test.drive")
-        self.assertEqual(set(files), {"pedal.json", "src/drive.c", "NOTICE.txt"})
+        self.assertEqual(set(files), {"pedal.json", "src/drive.c", "NOTICE.txt", "README.md"})
         base = self.tmp / "cfg"
         m3, dest, replaced = pp.install(out, base)
         self.assertFalse(replaced)

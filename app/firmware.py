@@ -2301,8 +2301,8 @@ class FirmwarePage(QWidget):
         if not self.project.irs and not self.project.cabs and not lib and not self.removed_effects("cabir"):
             return t("Adicione IRs ao CabIR ou troque um CAB.", "Add IRs to CabIR or swap a CAB.")
         if any(h == 9 for _, _, h in lib) and self.project.irs:
-            return t("Um pedal da biblioteca está no lugar do Bomber, que é do CabIR: troque o lugar dele na Biblioteca.",
-                     "A library pedal is in the Bomber's place, which is CabIR's: change its place in the Library.")
+            return t("Um pedal da biblioteca está no lugar do Bomber, que é do CabIR: troque o lugar dele na página Efeitos.",
+                     "A library pedal is in the Bomber's place, which is CabIR's: change its place on the Effects page.")
         if self._space()["free"] < 0:
             return t("Os IRs não cabem: tire um IR ou use menos pontos.", "The IRs do not fit: remove an IR or use fewer taps.")
         return next((f"{ir.file_name()}: {e}" for ir in self.project.irs if (e := core.validate_lines(ir.lines))),

@@ -457,8 +457,8 @@ class EffectDialog(QDialog):
             facts.append(t("ocupa ", "takes ") + " · ".join(got[0]) + " · " + got[1])
         if pk:
             from .library import pedal_bytes
-            facts.append(t(f"efeito criado (Biblioteca), usa cerca de {size_html((pedal_bytes(pk[0]) or 0) + ART + 12)}",
-                           f"created effect (Library), takes about {size_html((pedal_bytes(pk[0]) or 0) + ART + 12)}"))
+            facts.append(t(f"efeito criado, usa cerca de {size_html((pedal_bytes(pk[0]) or 0) + ART + 12)}",
+                           f"created effect, takes about {size_html((pedal_bytes(pk[0]) or 0) + ART + 12)}"))
             if pk[0].get("credits"):
                 facts.append(str(pk[0]["credits"]))
         elif e.custom:
@@ -950,8 +950,8 @@ class EffectsPage(QWidget):
             rows += [f"<b>{n}</b> {kb(v)}" + (f" <span style='color:#8d909a'>({d})</span>" if d else "")
                      for n, v, d in b["used"]]
         else:
-            rows.append(t("Nada na próxima imagem ainda: IRs/NAM na página Firmware, pedais na Biblioteca.",
-                          "Nothing in the next image yet: IRs/NAM on the Firmware page, pedals in the Library."))
+            rows.append(t("Nada na próxima imagem ainda: IRs/NAM na página Firmware, pedais criados aqui.",
+                          "Nothing in the next image yet: IRs/NAM on the Firmware page, created pedals here."))
         if b.get("mode") == "nam":
             import core
             sp = core.nam_space(len(getattr(self.win.firmware_page.nam, "irs", []) or []))
