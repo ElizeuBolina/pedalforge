@@ -2224,7 +2224,7 @@ class FirmwarePage(QWidget):
                 return []
             taken = core.disable_taken("g3", irs=bool(self.project.irs))
         import g3_disable as gd
-        return sorted(i for i in set(ids) if i not in taken and i not in gd.NOT_DISABLED)
+        return sorted(i for i in set(ids) if i not in taken and not gd.blocked(i))
 
     def freed_by_disabled(self, mode=None):
         """Flash the removed effects give back to the new sections (0 before the updater is read)."""

@@ -108,6 +108,12 @@ class DisableTest(unittest.TestCase):
                 gd.plan(self.fw.mem, bad)
         with self.assertRaises(ValueError):
             gd.plan(self.fw.mem, [9], taken={9})
+        for locked in (73, 92, 41, 60):                          # T Scream, FD COMBO, Chorus, Hall: shared code
+            self.assertTrue(gd.blocked(locked))
+            self.assertEqual(gd.freed_by([locked]), 0)
+            with self.assertRaises(ValueError):
+                gd.plan(self.fw.mem, [locked])
+        self.assertFalse(gd.blocked(3))
 
     def test_image_without_two_effects(self):
         out = Path(tempfile.mkdtemp()) / "img"
@@ -129,3 +135,4 @@ class DisableTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

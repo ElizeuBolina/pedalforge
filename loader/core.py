@@ -537,7 +537,7 @@ def disabled_freed(fw, ids, taken=()):   # noqa: D401 - ids already filtered by 
     if fw is None or fw.pedal.id != "g3":
         return 0
     import g3_disable as gd
-    ids = tuple(sorted(int(i) for i in ids if int(i) not in taken and int(i) not in gd.NOT_DISABLED))
+    ids = tuple(sorted(int(i) for i in ids if int(i) not in taken and not gd.blocked(i)))
     if ids not in _freed_cache:
         _freed_cache[ids] = gd.freed_by(ids, fw.mem)
     return _freed_cache[ids]
@@ -549,6 +549,10 @@ def _disable_args(fw, disabled, tmp, log, taken=(), cut_only=()):
     the pedal's): only their code and art are cut. Returns (args, flash freed)."""
     import g3_disable as gd
     ids = sorted({int(i) for i in disabled} - gd.NOT_DISABLED)
+    locked = [i for i in ids if gd.blocked(i)]
+    if locked:
+        log(t("efeitos mantidos (compartilham código com outros): {ids}", ids=", ".join(map(str, locked))))
+    ids = [i for i in ids if not gd.blocked(i)]
     kept = [i for i in ids if i in taken and i not in cut_only]
     if kept:
         log(t("efeitos mantidos (outra parte da imagem usa): {ids}", ids=", ".join(map(str, kept))))

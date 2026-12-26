@@ -107,7 +107,7 @@ class PlaceDialog(QDialog):
                 taken[host] = pid
         current = placed(win.cfg).get(m["id"])
         from .effects_page import budget, disabled, freeable
-        removed = disabled(win.cfg)                     # Efeitos: marked to leave the image, first (their code goes too)
+        removed = {i for i in disabled(win.cfg) if freeable(i) > 0}   # Efeitos: marked to leave, first (code goes too)
         allowed = []
         for eid in sorted(h, key=lambda i: (i not in removed, i not in SUGGESTED,
                                             SUGGESTED.index(i) if i in SUGGESTED else 0,

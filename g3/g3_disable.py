@@ -29,6 +29,32 @@ NOT_DISABLED = {THRU, ZORGAN}
 CUT_COST = 12                       # a cut splits a SectionLoad: one more header in the flash
 
 
+AUDIT = HERE / "docs" / "g3_effect_audit_2.10.json"
+_shared = None
+
+
+def shared():
+    """{ID: [IDs]} of the effects that share code with others (g3_effect_audit.py): they cannot be removed."""
+    global _shared
+    if _shared is None:
+        try:
+            raw = json.loads(AUDIT.read_text(encoding="utf-8"))["effects"]
+            _shared = {int(k): v["shares_with"] for k, v in raw.items() if v.get("shares_with")}
+        except (OSError, ValueError, KeyError):
+            _shared = {}
+    return _shared
+
+
+def blocked(eid):
+    """Why the effect cannot be removed ("" if it can)."""
+    eid = int(eid)
+    if eid in NOT_DISABLED:
+        return "template" if eid == ZORGAN else "empty slot"
+    if eid in shared():
+        return "shares code with " + ", ".join(map(str, shared()[eid]))
+    return ""
+
+
 def sizes():
     return {int(k): v for k, v in json.loads(SIZES.read_text(encoding="utf-8"))["effects"].items()}
 
@@ -83,8 +109,8 @@ def plan(mem, ids, name="Vazio", taken=(), cut_only=()):
         alts.append(dict(addr=hex(a), before=mem.raw(a, len(new)).hex(), after=bytes(new).hex(), desc=desc))
 
     for eid in sorted(set(int(i) for i in ids)):
-        if eid in NOT_DISABLED:
-            raise ValueError(f"effect {eid} cannot be disabled")
+        if blocked(eid):
+            raise ValueError(f"effect {eid} cannot be disabled: {blocked(eid)}")
         if eid in taken:
             raise ValueError(f"effect {eid} is used by another part of the image")
         if eid not in h or eid not in sz:
@@ -128,7 +154,7 @@ def freed_by(ids, mem=None):
         h = bp.hosts(mem)
     for eid in ids:
         e = sz.get(int(eid))
-        if not e or int(eid) in NOT_DISABLED:
+        if not e or blocked(eid):
             continue
         if h is None:
             total += int(e.get("free", 0))

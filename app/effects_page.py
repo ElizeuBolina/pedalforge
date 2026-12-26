@@ -69,11 +69,20 @@ def lib_listing(win):
         return []
 
 
+def shared_with(eid):
+    """IDs of the effects the G3 effect shares code with (g3/g3_effect_audit.py): removing it is blocked."""
+    try:
+        import g3_disable
+        return g3_disable.shared().get(int(eid), [])
+    except Exception:                                        # noqa: BLE001
+        return []
+
+
 def freeable(eid, mem=None):
     """Flash removing the G3 effect gives back (its own code in whole fetch packets and, with the firmware,
-    its own screen art), less 12 B per cut: g3/g3_disable.py."""
+    its own screen art), less 12 B per cut: g3/g3_disable.py. 0 when it shares code (blocked)."""
     s = sizes().get(eid)
-    if not s or eid in NOT_DISABLED:
+    if not s or eid in NOT_DISABLED or shared_with(eid):
         return 0
     if mem is not None:
         try:
@@ -394,7 +403,13 @@ class EffectDialog(QDialog):
             facts.append(t(f"ocupa {kb(s['total'])} só dele (código {kb(s['code'])}, tela {kb(s['art'])})",
                            f"takes {kb(s['total'])} of its own (code {kb(s['code'])}, screen {kb(s['art'])})"))
             free = freeable(e.id, page.mem())
-            if e.id not in NOT_DISABLED:
+            peers = shared_with(e.id)
+            if peers:
+                names = ", ".join(page.win.editor_page.fx[j].name if j in page.win.editor_page.fx else str(j)
+                                  for j in peers)
+                facts.append(t(f"não pode ser removido: compartilha código com {names}",
+                               f"cannot be removed: it shares code with {names}"))
+            elif e.id not in NOT_DISABLED:
                 facts.append(t(f"removê-lo libera {kb(free)} para IRs, NAM e pedais",
                                f"removing it frees {kb(free)} for IRs, NAM and pedals") if free else
                              t("removê-lo não libera espaço (código compartilhado)",
@@ -415,8 +430,9 @@ class EffectDialog(QDialog):
             facts.append(t("editado por você", "edited by you"))
         self.facts.setText(" · ".join(facts))
         off = e.id in disabled(page.win.cfg)
+        locked = page.pedal == "g3" and not e.custom and e.id >= 0 and bool(shared_with(e.id))
         can = (page.pedal == "g3" and not e.custom and e.id not in NOT_DISABLED and e.id >= 0
-               and (off or freeable(e.id) > 0))
+               and (off or freeable(e.id) > 0)) or locked
         self.toggle.setVisible(can or bool(pk))
         self.drop.setVisible(bool(pk))
         if pk:
@@ -435,8 +451,10 @@ class EffectDialog(QDialog):
             self.toggle.setText(t("Manter na pedaleira", "Keep on the pedal") if off else
                                 t("Remover da pedaleira", "Remove from the pedal"))
             self.toggle.setObjectName("primary" if off else "danger")
-            self.toggle.setEnabled(off or not taken)
-            self.toggle.setToolTip(t(f"Em uso na próxima imagem: {taken}", f"In use in the next image: {taken}")
+            self.toggle.setEnabled((off or not taken) and (off or not locked))
+            self.toggle.setToolTip(t("Bloqueado: o código é compartilhado com outros efeitos.",
+                                     "Locked: its code is shared with other effects.") if locked and not off else
+                                   t(f"Em uso na próxima imagem: {taken}", f"In use in the next image: {taken}")
                                    if taken else t("Vale para a próxima imagem gerada na página Firmware. Os patches que "
                                                    "usam o efeito passam a tocar o sinal limpo (\"Vazio\").",
                                                    "Applies to the next image built on the Firmware page. Patches that "
@@ -675,7 +693,7 @@ class EffectsPage(QWidget):
             return facts, t(f"no lugar do {hname.name if hname else host}", f"in place of {hname.name if hname else host}"), \
                 "muted", False
         sz = sizes().get(e.id) if self.pedal == "g3" and not e.custom and e.id not in NOT_DISABLED else None
-        if sz and sz.get("free"):
+        if sz and sz.get("free") and not shared_with(e.id):
             facts.append(kb(sz["free"]))
         if e.cost:
             facts.append(f"DSP {num(e.cost)}")
@@ -683,6 +701,9 @@ class EffectsPage(QWidget):
         hosting = b.get("hosting", {}).get(e.id)
         if off and taken:
             return facts, t(f"EM USO: {taken}", f"IN USE: {taken}"), "muted", False
+        if self.pedal == "g3" and not e.custom and e.id >= 0 and shared_with(e.id):
+            return facts, (t("BLOQUEADO (marcado, fica)", "LOCKED (marked, stays)") if off else
+                           t("compartilhado", "shared")), "muted", False
         if hosting:
             return facts, (t(f"REMOVIDO · {hosting}", f"REMOVED · {hosting}") if off else
                            t(f"dá lugar a {hosting}", f"makes room for {hosting}")), "error" if off else "muted", off
@@ -730,13 +751,13 @@ class EffectsPage(QWidget):
             except Exception:                                # noqa: BLE001
                 pass
         marked = disabled(self.win.cfg) - NOT_DISABLED
-        kept = sorted(i for i in marked if i in b["taken"])
+        kept = sorted(i for i in marked if i in b["taken"] or shared_with(i))
         if marked and not b["removed"] and not kept:
             rows.append(t("Os efeitos marcados só saem numa imagem com IRs, NAM, pedais da biblioteca ou o afinador.",
                           "Marked effects only leave an image with IRs, NAM, library pedals or the tuner."))
         if kept:
-            rows.append(t(f"{len(kept)} marcado(s) mas mantido(s): a próxima imagem usa.",
-                          f"{len(kept)} marked but kept: the next image uses them."))
+            rows.append(t(f"{len(kept)} marcado(s) mas mantido(s): a próxima imagem usa ou o código é compartilhado.",
+                          f"{len(kept)} marked but kept: the next image uses them or their code is shared."))
         self.mem_text.setText("<br>".join(rows))
     # ------------------------------------------------------------ cards
     def refresh(self):
@@ -771,7 +792,7 @@ class EffectsPage(QWidget):
         for typ, items in groups.items():
             if not items:
                 continue
-            total = sum(sz.get(e.id, {}).get("free", 0) for e, _ in items if not e.custom and e.id not in NOT_DISABLED)
+            total = sum(freeable(e.id) for e, _ in items if not e.custom and e.id >= 0)
 
             colour = effects.CATS[typ][1]
             folded = typ in self.collapsed() and not query        # a search shows every group that matches
